@@ -1,0 +1,1328 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video-OS Console — 生産運用</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+:root {
+  --bg:#000; --surface-1:#0d0e10; --surface-2:#16181b; --surface-3:#1e2126;
+  --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.16);
+  --text-1:#f5f6f7; --text-2:rgba(255,255,255,.56); --text-3:rgba(255,255,255,.32);
+  --accent:#d8ff3e; --accent-ink:#0a0b00; --success:#3dd68c; --warning:#ffb224; --danger:#ff5c5c;
+  --r-sm:6px; --r-md:10px; --r-pill:999px;
+  --sans:-apple-system,"Helvetica Neue","Hiragino Kaku Gothic ProN","Noto Sans CJK JP",Arial,sans-serif;
+  --mono:"SF Mono","JetBrains Mono",Menlo,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text-1);font-family:var(--sans);font-size:14px;line-height:1.65;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:rgba(0,0,0,.85);backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:56px;gap:16px}
+.logo{font-weight:700;letter-spacing:.06em;font-size:14px;white-space:nowrap}
+.logo .dot{color:var(--accent)}
+.logo small{color:var(--text-3);font-weight:500;margin-left:8px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:6px 14px;border-radius:var(--r-pill);font-size:12.5px;color:var(--text-2);cursor:pointer;border:1px solid transparent;background:none;font-family:inherit}
+.tab:hover{color:var(--text-1)}
+.tab.active{background:var(--surface-2);color:var(--text-1);border-color:var(--border-strong)}
+main{padding:28px 0 80px}
+section.panel{display:none}
+section.panel.active{display:block}
+h2{font-size:12px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--text-2);margin:26px 0 10px}
+h2:first-child{margin-top:0}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);padding:20px;margin-bottom:14px}
+label{display:block;font-size:12px;color:var(--text-2);margin:10px 0 4px}
+input[type=text],input[type=password],input[type=number],select,textarea{
+  width:100%;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:var(--r-sm);
+  color:var(--text-1);padding:9px 12px;font-family:inherit;font-size:13.5px;outline:none}
+textarea{font-family:var(--mono);font-size:12.5px;min-height:180px;resize:vertical;line-height:1.65}
+/* 日本語をたくさん書く欄（企画・絵コンテ・テーマ）は等幅をやめて広く・読みやすく */
+textarea.prose{font-family:inherit;font-size:15px;line-height:1.95;min-height:240px;padding:14px 16px;
+  letter-spacing:.01em}
+textarea.prose::placeholder{line-height:1.9;color:var(--text-3)}
+textarea.prose:focus{background:var(--surface-1);box-shadow:0 0 0 3px rgba(216,255,62,.10)}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+.fieldhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 4px}
+.fieldhead label{margin:0}
+.fieldtools{display:flex;align-items:center;gap:8px}
+.fieldtools .mini{margin:0}
+.charcount{font-size:11px;color:var(--text-3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hintkey{font-size:11.5px;color:var(--text-3);margin-top:6px}
+.ok-msg{color:var(--success)}
+.ng-msg{color:var(--danger)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+button.btn{background:var(--accent);color:var(--accent-ink);border:none;border-radius:var(--r-sm);
+  padding:9px 18px;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit;margin-top:12px}
+button.btn.secondary{background:var(--surface-3);color:var(--text-1);border:1px solid var(--border-strong)}
+button.btn:disabled{opacity:.4;cursor:not-allowed}
+button.mini{background:var(--surface-3);color:var(--text-1);border:1px solid var(--border-strong);
+  border-radius:var(--r-pill);padding:2px 12px;font-size:11.5px;cursor:pointer;font-family:inherit}
+button.mini.danger{border-color:rgba(255,92,92,.5);color:var(--danger)}
+button.mini.danger:hover{background:rgba(255,92,92,.12)}
+.rowact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rowsel{background:var(--surface-3);color:var(--text-1);border:1px solid var(--border-strong);
+  border-radius:var(--r-pill);padding:2px 8px;font-size:11px;font-family:inherit;cursor:pointer;max-width:170px}
+pre.out{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:14px;font-family:var(--mono);font-size:12px;white-space:pre-wrap;word-break:break-word;
+  max-height:420px;overflow:auto;margin-top:10px}
+.badge{display:inline-block;padding:1px 10px;border-radius:var(--r-pill);font-size:11px;font-weight:600}
+.badge.zero{background:var(--accent);color:var(--accent-ink)}
+.badge.ok{background:rgba(61,214,140,.14);color:var(--success)}
+.badge.fail{background:rgba(255,92,92,.14);color:var(--danger)}
+.badge.warn{background:rgba(255,178,36,.14);color:var(--warning)}
+.badge.idle{background:var(--surface-3);color:var(--text-2)}
+.chip{display:inline-block;padding:1px 8px;margin:0 4px 4px 0;border:1px solid var(--border-strong);
+  border-radius:var(--r-pill);font-size:10.5px;color:var(--text-2)}
+table{width:100%;border-collapse:collapse;background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);overflow:hidden}
+th{text-align:left;font-size:10.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--text-3);padding:10px 12px;border-bottom:1px solid var(--border-strong)}
+td{padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:middle;font-size:12.5px}
+tr:last-child td{border-bottom:none}
+.mono{font-family:var(--mono);font-size:11.5px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:14px}
+.stat{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--r-md);padding:14px}
+.stat .k{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--text-3)}
+.stat .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat .v.volt{color:var(--accent)}
+.meter{background:var(--surface-2);border-radius:var(--r-pill);height:6px;overflow:hidden;margin-top:8px}
+.meter>div{background:var(--accent);height:100%}
+.note{font-size:12px;color:var(--text-2);margin-top:8px}
+.error{color:var(--danger);font-size:12.5px;white-space:pre-wrap;margin-top:8px;font-family:var(--mono)}
+.success-msg{color:var(--success);font-size:12.5px;margin-top:8px}
+.thumb{width:46px;border-radius:4px;display:block}
+.setup-banner{background:var(--surface-2);border:1px solid var(--warning);border-radius:var(--r-md);padding:18px;margin-bottom:18px}
+.setup-banner code{font-family:var(--mono);font-size:12px;background:var(--bg);padding:1px 6px;border-radius:4px}
+.wdetails{margin-top:12px;background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);padding:10px 14px}
+.wdetails summary{cursor:pointer;font-size:12.5px;color:var(--text-2)}
+.wdetails summary:hover{color:var(--text-1)}
+.wdetails[open] summary{color:var(--text-1);margin-bottom:6px}
+.wlist{margin:6px 0 0 18px;padding:0;font-size:12px;color:var(--text-2);line-height:1.7}
+.wrow-e{font-size:12px;margin-top:6px}
+.wrow-e:empty{margin:0}
+#wizErr{padding:0 20px}
+#wizErr:not(:empty){padding-top:10px}
+.tokenbar{display:flex;gap:8px;align-items:center}
+.tokenbar input{max-width:280px}
+.hidden{display:none}
+.tablewrap{overflow-x:auto}
+.nextstep{background:rgba(216,255,62,.07);border:1px solid rgba(216,255,62,.35);
+  border-radius:var(--r-sm);padding:12px 16px;margin-top:12px;font-size:13px}
+.nextstep .btn{margin-top:8px}
+/* 使い方ガイド: 番号付きステップ */
+.steps{display:flex;flex-direction:column;gap:2px}
+.step{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.step:last-child{border-bottom:none}
+.step .n{flex:none;width:28px;height:28px;border-radius:var(--r-pill);background:var(--accent);
+  color:var(--accent-ink);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.step .b{flex:1}
+.step .b strong{font-size:14px}
+.step .b .note{margin-top:4px}
+.step .do{display:inline-block;font-size:11px;color:var(--text-3);letter-spacing:.06em;
+  text-transform:uppercase;margin-bottom:3px}
+/* リファレンス表（演出オプション） */
+.reftable{width:100%;border-collapse:collapse;margin-top:10px}
+.reftable th,.reftable td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);font-size:12.5px;vertical-align:top}
+.reftable th{color:var(--text-3);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:500}
+.reftable td:first-child{white-space:nowrap;color:var(--accent);font-family:var(--mono);font-size:11.5px}
+.reftable code{font-family:var(--mono);font-size:11px;background:var(--surface-2);padding:1px 5px;border-radius:4px;color:var(--text-1)}
+.callout{background:var(--surface-2);border:1px solid var(--border-strong);border-left:3px solid var(--accent);
+  border-radius:var(--r-sm);padding:12px 16px;margin-top:12px;font-size:12.5px}
+.callout strong{color:var(--text-1)}
+#toast{position:fixed;bottom:24px;right:24px;background:var(--accent);color:var(--accent-ink);
+  padding:10px 18px;border-radius:var(--r-sm);font-weight:700;font-size:13px;
+  opacity:0;transform:translateY(8px);transition:all .25s ease;pointer-events:none;z-index:99}
+#toast.show{opacity:1;transform:none}
+/* ガイド作成ウィザード（モーダル） */
+.cta-wiz{display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:var(--accent-ink);
+  border:none;border-radius:var(--r-sm);padding:11px 20px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.cta-wiz:hover{filter:brightness(1.05)}
+.cta-wiz.cta-lg{padding:15px 28px;font-size:16px;border-radius:var(--r-md);flex:none}
+.wiz-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;
+  background:linear-gradient(135deg,rgba(216,255,62,.12),rgba(216,255,62,.03));
+  border:1px solid rgba(216,255,62,.35);border-radius:var(--r-md);padding:20px 22px;margin-bottom:16px}
+.wiz-hero-t{font-size:17px;font-weight:800;color:var(--text-1)}
+.wiz-hero-s{font-size:12.5px;color:var(--text-2);margin-top:5px;max-width:620px}
+.wiz-hero-steps{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.wiz-hero-steps span{font-size:11px;color:var(--text-2);background:var(--surface-2);
+  border:1px solid var(--border-strong);border-radius:var(--r-pill);padding:3px 12px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);
+  display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;z-index:200;
+  opacity:0;pointer-events:none;transition:opacity .2s ease;overflow:auto}
+.modal-overlay.show{opacity:1;pointer-events:auto}
+.modal-panel{background:var(--surface-1);border:1px solid var(--border-strong);border-radius:var(--r-md);
+  width:100%;max-width:660px;padding:0;box-shadow:0 24px 80px rgba(0,0,0,.6);margin:auto}
+.modal-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;
+  border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface-1);border-radius:var(--r-md) var(--r-md) 0 0}
+.modal-head strong{font-size:15px}
+.wclose{background:none;border:none;color:var(--text-2);font-size:18px;cursor:pointer;line-height:1;padding:4px 8px}
+.wclose:hover{color:var(--text-1)}
+.wsteps{display:flex;align-items:center;gap:4px;padding:16px 20px 4px;flex-wrap:wrap}
+.wstep{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--text-3)}
+.wstep .wn{width:22px;height:22px;border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:11px;background:var(--surface-3);color:var(--text-2);flex:none}
+.wstep.now{color:var(--text-1)}
+.wstep.now .wn{background:var(--accent);color:var(--accent-ink)}
+.wstep.done{color:var(--success)}
+.wstep.done .wn{background:rgba(61,214,140,.18);color:var(--success)}
+.warrow{color:var(--text-3);font-size:11px;margin:0 2px}
+.wbody{padding:8px 20px 22px}
+.wturn{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;
+  padding:3px 12px;border-radius:var(--r-pill);margin-bottom:12px}
+.wturn.you{background:rgba(216,255,62,.14);color:var(--accent)}
+.wturn.auto{background:var(--surface-3);color:var(--text-2)}
+.copybox{position:relative;margin-top:10px}
+.copybox pre{background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r-sm);
+  padding:14px;padding-right:84px;font-family:var(--mono);font-size:11.5px;white-space:pre-wrap;
+  word-break:break-word;max-height:200px;overflow:auto}
+.copybox .cbtn{position:absolute;top:8px;right:8px;margin:0}
+.wfoot{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.wfoot .btn{margin-top:0}
+.wrow{padding:11px 0;border-bottom:1px solid var(--border)}
+.wrow:last-child{border-bottom:none}
+.wrow-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.wrow-h .name{font-family:var(--mono);font-size:12px;flex:none}
+.wrow-a{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.wrow-a .mini{margin:0}
+.wspin{width:14px;height:14px;border:2px solid var(--text-3);border-top-color:var(--accent);
+  border-radius:50%;display:inline-block;animation:wspin 1s linear infinite;vertical-align:-2px}
+@keyframes wspin{to{transform:rotate(360deg)}}
+@media(max-width:720px){.nav{flex-wrap:wrap;height:auto;padding:8px 0}}
+</style>
+</head>
+<body>
+
+<header><div class="wrap nav">
+  <div class="logo">VIDEO-OS<span class="dot">_</span><small>CONSOLE</small></div>
+  <nav class="tabs">
+    <button class="tab active" data-tab="board">📋 ボード</button>
+    <button class="cta-wiz" style="margin:0;padding:6px 16px;font-size:12.5px" onclick="openWizard()">🚀 1本つくる</button>
+    <button class="tab" data-tab="guide">📖 使い方</button>
+    <button class="tab" data-tab="settings">設定</button>
+  </nav>
+</div></header>
+
+<main><div class="wrap">
+
+<div id="setupBanner" class="setup-banner hidden">
+  <strong>⚠ サーバー側のセットアップが未完了です。</strong>
+  <p class="note">D1データベース・R2バケット・APIトークンの設定が必要です。リポジトリで一度だけ実行:</p>
+  <pre class="out">bash scripts/setup_console.sh</pre>
+  <p class="note">実行後にpushすると自動デプロイされ、このコンソールが有効になります。</p>
+</div>
+
+<div id="tokenBanner" class="setup-banner hidden">
+  <strong>🔑 APIトークンが未設定です。</strong>
+  <p class="note">各画面は自由に見られますが、動画の投入・状況表示には発行済みのAPIトークンが必要です。</p>
+  <button class="btn" style="margin-top:4px" onclick="switchTab('settings')">設定タブで入力する</button>
+</div>
+
+<!-- ── 使い方ガイド ─────────────────────────────── -->
+<section class="panel" id="panel-guide">
+  <div class="card">
+    <h2>このページでできること</h2>
+    <p class="note" style="margin-bottom:6px">
+      ここは動画量産の<strong>司令塔</strong>。あなたの作業は「AIチャットとの往復」と「画像アップ」の2つだけ。
+      変換・字幕・ナレーション・BGM・効果音・全SNSサイズ出力・Google Drive整理は Mac が自動でこなします。
+      <strong>生成AIの費用はかからず（限界費用¥0）</strong>、既存のClaude/ChatGPT/Geminiサブスクだけで回ります。
+    </p>
+    <p class="note">所要: 1本あたり実作業 5分前後 ／ 変換・納品は自動。</p>
+    <div style="margin-top:14px"><button class="cta-wiz" onclick="openWizard()">🚀 1本つくる</button>
+      <span class="note" style="display:inline;margin-left:10px">これ1つで、企画→台本→素材→制作まで1画面で流れます。タブ移動は不要です。</span></div>
+  </div>
+
+  <div class="card">
+    <h2>🚀「1本つくる」の流れ（この1画面で完結）</h2>
+    <p class="note" style="margin-bottom:6px">ボード右上の <strong>🚀 1本つくる</strong> を押すと、下の4ステップを順に案内します。人の手が必要なところ（🟢）だけ立ち止まり、検証・投入・制作は自動（⚙️）で進みます。</p>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><div class="b">
+        <span class="do">🟢 あなたの番</span><br><strong>企画・絵コンテを貼る</strong>
+        <div class="note">外部AI（Claude / ChatGPT / Gemini）で作った<strong>企画</strong>や<strong>絵コンテ</strong>を貼り、配信先を選ぶと、変換プロンプトができます。
+        絵コンテの演出メモ（テロップ装飾・ASMR・実写）もこの後の変換で自動反映されます。</div></div></div>
+      <div class="step"><div class="n">2</div><div class="b">
+        <span class="do">🟢 あなたの番</span><br><strong>AIに変換してもらう</strong>
+        <div class="note">出てきたプロンプトを<strong>コピー → AIチャットに貼る → 返ってきた回答をまるごと貼る</strong>だけ。
+        字数オーバー・番号ズレ・書式ゆれは<strong>コンソールが自動で整えて投入</strong>します。
+        動画IDが重複しても自動で採番し直すので、ここで止まりません。</div></div></div>
+      <div class="step"><div class="n">3</div><div class="b">
+        <span class="do">🟢 あなたの番</span><br><strong>画像を用意してアップ</strong>
+        <div class="note">AIカットは<strong>「プロンプトをコピー」→ Gemini/ChatGPTで生成 → ダウンロード → 同じ行にアップ</strong>。
+        <strong>自分の写真を使いたいカットは、その写真をアップすればOK</strong>。ライブラリ画像だけの動画はアップ不要で自動進行。
+        途中で閉じても、ボードの<strong>「続きから」</strong>で同じ画面に戻れます。</div></div></div>
+      <div class="step"><div class="n">4</div><div class="b">
+        <span class="do">⚙️ 自動</span><br><strong>あとは待つだけ</strong>
+        <div class="note">素材が揃うと1分以内にMacが動画化を開始。ボードが <span class="badge ok">DELIVERED</span> になれば完成。
+        動画は共有ドライブ <span class="mono">SNS量産/月/動画ID/</span> に自動整理されます。<br>
+        <strong>投稿時は各SNSの「AIで作成」ラベルを必ずON</strong>（同梱 caption.txt にチェックリストあり）。</div></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>🎬 演出オプション（絵コンテの指定がそのまま動画に反映されます）</h2>
+    <p class="note">🚀の中で企画や絵コンテを貼れば、AIが下記へ自動変換します。細かく指定したいときは、AIチャットで「テロップは明朝で中央」等と伝えるだけでOK。</p>
+    <table class="reftable">
+      <thead><tr><th>設定</th><th>できること</th><th>絵コンテでの書き方の例</th></tr></thead>
+      <tbody>
+        <tr><td>テロップ書体</td><td>ゴシック（既定）／明朝（上品・エモい）／手書き風</td><td>「テロップは<code>明朝</code>の細字で」</td></tr>
+        <tr><td>テロップ位置</td><td>下（既定）／中央／上</td><td>「字幕は<code>画面中央</code>に」</td></tr>
+        <tr><td>色・背景帯</td><td>文字色（例 <code>#ffd966</code>）／半透明の帯ON・OFF</td><td>「白の極細で<code>帯なし</code>」</td></tr>
+        <tr><td>効果音・ASMR</td><td>カット頭に効果音を自動ミックス（音源は <span class="mono">assets/sfx/</span> に置く）</td><td>「扉の音／<code>コポコポ</code>のASMR」</td></tr>
+        <tr><td>自前の実写</td><td>撮影・スクショした写真をそのまま使う（AI生成不要）</td><td>「ここは<code>自分で撮った写真</code>」</td></tr>
+        <tr><td>フック動画</td><td>力作(hero)回の冒頭に実写/I2V動画を差し込む</td><td>「冒頭は<code>POV動画</code>」</td></tr>
+      </tbody>
+    </table>
+    <div class="callout">
+      <strong>明朝・手書きフォント／効果音を使うには？</strong><br>
+      明朝は <span class="mono">Noto Serif CJK</span>、手書き風は <span class="mono">Klee</span> 等を <span class="mono">assets/fonts/</span> に、
+      効果音の音源を <span class="mono">assets/sfx/</span> に置くだけ。見つからなければ自動でゴシック・効果音なしにフォールバックし、<strong>動画は必ず最後まで出ます</strong>。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>困ったときは</h2>
+    <table class="reftable">
+      <thead><tr><th>症状</th><th>対処</th></tr></thead>
+      <tbody>
+        <tr><td>台本ステップから<br>先に進まない</td><td>ほとんどの不備は自動修正されます。それでも止まるのは<strong>カットが3個未満</strong>のときだけ。画面の「🔧 AIに追加してもらう文をコピー」を押し、AIチャットに貼って返信を再度貼れば進みます。</td></tr>
+        <tr><td>「トークンが未設定か無効です」<br>と出る</td><td>ブラウザに入っている値がサーバーの値と違っています。Macのターミナルで <span class="mono">echo $HP_CONSOLE_TOKEN</span> を実行 → 出てきた値を「設定」タブに貼って<strong>「保存して接続テスト」</strong>（✓接続OK と出れば完了）。ウィザードの中にも同じ入力欄が出ます。前後の空白・引用符・<span class="mono">Bearer</span> は自動で除去されます。</td></tr>
+        <tr><td>ボードが<br>QUEUEDのまま</td><td>①素材が全部アップ済みか（行の「続きから」で確認）②Macの常駐（<span class="mono">hp watch</span>）が起動しているか。10分以上QUEUEDの行には⏳の注意が出ます。</td></tr>
+        <tr><td>写真がアップ<br>できない</td><td>iPhoneのHEIC写真は非対応です。「設定 → カメラ → フォーマット → 互換性優先」にするか、JPEG/PNGに変換してからアップしてください。</td></tr>
+        <tr><td>設定が<br>未完了と出る</td><td>リポジトリで <span class="mono">bash scripts/setup_console.sh</span> を一度実行 → push。詳しくは「設定」タブ。</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ── 生産ボード ─────────────────────────────── -->
+<section class="panel active" id="panel-board">
+  <div class="wiz-hero">
+    <div>
+      <div class="wiz-hero-t">プロンプトを貼るだけ。あとは流れで完成。</div>
+      <div class="wiz-hero-s">1画面のガイドが順に案内します。タブを行き来する必要はありません。人の手が必要なところ（AIとのやり取り・画像アップ）だけ立ち止まり、検証・投入・制作は自動です。</div>
+      <div class="wiz-hero-steps"><span>1 企画・絵コンテ</span><span>2 台本JSON</span><span>3 素材</span><span>4 制作（自動）</span></div>
+    </div>
+    <button class="cta-wiz cta-lg" onclick="openWizard()">🚀 1本つくる</button>
+  </div>
+  <div class="grid4" id="stats"></div>
+  <h2>制作状況 <button class="mini" onclick="refreshBoard()">更新</button>
+    <span class="note" style="display:inline">30秒ごとに自動更新。
+    <span class="badge idle">QUEUED</span>=画像待ち　<span class="badge warn">PROCESSING</span>=制作中　<span class="badge ok">DELIVERED</span>=完成（Drive納品済み）　<span class="badge fail">FAILED</span>=失敗</span></h2>
+  <div class="tablewrap"><table><thead><tr>
+    <th></th><th>動画ID</th><th>タイトル</th><th>状態</th><th>出力サイズ</th><th>費用</th><th>納品先 / 警告</th><th></th>
+  </tr></thead><tbody id="boardBody"></tbody></table></div>
+  <p class="note">はじめての方は「📖 使い方」タブへ。完成動画は共有ドライブの <span class="mono">SNS量産/</span> フォルダに月別で自動整理されます。</p>
+</section>
+
+<!-- ── 設定 ──────────────────────────────────── -->
+<section class="panel" id="panel-settings">
+  <div class="card">
+    <h2>APIトークン</h2>
+    <p class="note">setup_console.sh が発行したトークン（＝CloudflareのAPI_TOKENシークレット値）。ブラウザにのみ保存されます。<br>
+    <strong>Macのターミナルで <span class="mono">echo $HP_CONSOLE_TOKEN</span> を実行</strong>すると、いま正しい値が表示されます。それをそのまま貼り付けてください。</p>
+    <div class="tokenbar" style="margin-top:8px">
+      <input type="password" id="tokenInput2" placeholder="APIトークン（前後の空白・引用符・Bearer は自動で除去します）">
+      <button class="btn" style="margin-top:0" onclick="saveToken()">保存して接続テスト</button>
+      <button class="btn secondary" style="margin-top:0" onclick="testToken()">接続テスト</button>
+      <button class="btn secondary" style="margin-top:0" onclick="clearToken()">削除</button>
+    </div>
+    <p class="note" id="tokenState"></p>
+    <p class="note">うまくいかないときは、値の<strong>前後に空白や改行が混ざっていないか</strong>、
+    <strong>ターミナルの折り返しで途中までしかコピーできていないか</strong>を確認してください（保存済みの値は上に文字数と先頭・末尾4文字が出ます）。</p>
+  </div>
+  <div class="card">
+    <h2>プロンプト編集（企画・台本・攻略ルールの正本）</h2>
+    <p class="note">①②タブで生成されるプロンプトの中身をここで改善できます。保存するとサーバーに反映され、
+    どの端末からも同じ内容になります。「初期値に戻す」でいつでも復元可能。<br>
+    P1/P2内で使える差し込みタグ: <span class="mono">{STYLE_PRESET} {PLATFORM_ALGO} {DATE} {N} {HERO_N} {THEMES} {KIKAKU} {VIDEO_ID} {FORMATS_JSON}</span></p>
+    <label>編集するプロンプト</label>
+    <select id="tplKey" onchange="loadTplEditor()"></select>
+    <textarea id="tplEditor" style="min-height:320px"></textarea>
+    <button class="btn" id="tplSaveBtn" onclick="saveTpl()">このプロンプトを保存</button>
+    <button class="btn secondary" id="tplResetBtn" onclick="resetTpl()">初期値に戻す</button>
+    <p class="note" id="tplState"></p>
+  </div>
+</section>
+
+</div></main>
+
+<!-- ── ガイド作成ウィザード（モーダル）───────────────── -->
+<div id="wizModal" class="modal-overlay" onclick="if(event.target===this)closeWizard()">
+  <div class="modal-panel">
+    <div class="modal-head">
+      <strong>🚀 1本つくる（ガイド）</strong>
+      <button class="wclose" onclick="closeWizard()" aria-label="閉じる">✕</button>
+    </div>
+    <div class="wsteps" id="wizSteps"></div>
+    <div id="wizErr"></div>
+    <div class="wbody" id="wizBody"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- 設計図(JSON)の抽出・自動修復・検証・画像シート。Nodeのテストと共用（tests/test_console_plan_tools.py） -->
+<script src="./plan-tools.js"></script>
+<script>
+/* ════════ 共通 ════════ */
+const PT = window.PlanTools;
+const { extractJsonObject, parsePlanText, autoFixPlan, validatePlan, buildSheet,
+        FORMAT_KEYS, ALIASES, VIDEO_ID_RE } = PT;
+const API = "/api";
+const $ = (id) => document.getElementById(id);
+const token = () => localStorage.getItem("hp_token") || "";
+let toastTimer = null;
+function toast(msg) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+
+/* 貼り付け事故（前後の空白・改行・引用符・"Bearer " 付き・全角空白）を吸収する。
+   これらは見た目で気づけず「設定したのに無効」の典型原因になる。 */
+function normalizeToken(v){
+  return String(v||"").replace(/[\s　]+/g,"").replace(/^["'`]+|["'`]+$/g,"").replace(/^Bearer/i,"");
+}
+function tokenFingerprint(t){
+  return t ? `${t.length}文字・${t.slice(0,4)}…${t.slice(-4)}` : "";
+}
+async function saveToken(){
+  const raw = $("tokenInput2").value;
+  const v = normalizeToken(raw);
+  if (!v) { $("tokenState").innerHTML = '<span class="ng-msg">トークンが空です。Macで <span class="mono">echo $HP_CONSOLE_TOKEN</span> を実行して表示された値を貼り付けてください。</span>'; return; }
+  localStorage.setItem("hp_token", v);
+  $("tokenInput2").value = "";
+  const ok = await testToken();
+  if (ok) { await boot(); switchTab("board"); }   // 通ったときだけボードへ
+}
+/* 保存した値が本当に通るかをその場で確かめる。合否を必ず文字で返す。 */
+async function testToken(){
+  const st = $("tokenState");
+  const t = token();
+  if (!t) { st.innerHTML = '<span class="ng-msg">未設定です。</span>'; return false; }
+  st.innerHTML = `<span class="wspin"></span> 接続テスト中…（保存済み: ${tokenFingerprint(t)}）`;
+  try {
+    const res = await fetch(API + "/summary", { headers:{ authorization:"Bearer " + t } });
+    if (res.ok) {
+      hideTokenNotice();
+      st.innerHTML = `<span class="ok-msg">✓ 接続OK（保存済み: ${tokenFingerprint(t)}）</span>`;
+      return true;
+    }
+    if (res.status === 401) {
+      st.innerHTML = `<span class="ng-msg">✗ サーバーのトークンと一致しません（保存済み: ${tokenFingerprint(t)}）。</span><br>
+        Macのターミナルで <span class="mono">echo $HP_CONSOLE_TOKEN</span> を実行し、表示された値をそのまま貼り直してください。
+        値ごと変わっている場合は <span class="mono">bash scripts/setup_console.sh</span> を再実行した直後の出力が正しい値です。`;
+      return false;
+    }
+    if (res.status === 503) {
+      st.innerHTML = '<span class="ng-msg">✗ サーバー側のセットアップが未完了です（scripts/setup_console.sh を実行 → push）。</span>';
+      return false;
+    }
+    st.innerHTML = `<span class="ng-msg">✗ サーバーが ${res.status} を返しました。少し待って再度お試しください。</span>`;
+    return false;
+  } catch(e){
+    st.innerHTML = '<span class="ng-msg">✗ 通信できませんでした。ネットワークを確認してください。</span>';
+    return false;
+  }
+}
+function clearToken(){ localStorage.removeItem("hp_token"); boot(); }
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({ "authorization": "Bearer " + token() }, opts.headers || {});
+  const res = await fetch(API + path, Object.assign({}, opts, { headers }));
+  if (res.status === 503) { $("setupBanner").classList.remove("hidden"); throw apiError("SETUP_REQUIRED", 503); }
+  if (res.status === 401) {
+    // トークン未設定/無効 → 非強制の🔑バナーで案内するのみ（タブ遷移は妨げない）
+    // ※モーダル表示中はバナーが隠れて無反応に見えるため、呼び出し側で e.code を見て
+    //   その場に案内を出すこと（wizFatal 参照）。
+    showTokenNotice();
+    const ts = $("tokenState");
+    if (ts) ts.innerHTML = token()
+      ? `<span class="ng-msg">✗ 保存済みのトークンがサーバーと一致しません（${tokenFingerprint(token())}）。</span><br>
+         Macのターミナルで <span class="mono">echo $HP_CONSOLE_TOKEN</span> を実行し、表示された値を上の欄に貼り直してください。`
+      : '<span class="ng-msg">未設定です。</span> Macのターミナルで <span class="mono">echo $HP_CONSOLE_TOKEN</span> を実行し、表示された値を上の欄に貼り付けてください。';
+    throw apiError("UNAUTHORIZED", 401);
+  }
+  return res;
+}
+function apiError(msg, code) { const e = new Error(msg); e.code = code; return e; }
+// 🔑バナーは「トークン未設定」の時だけ出す。トークンが入っていれば必ず隠す
+// （設定済みで無効な場合はボード側で別途案内する）。
+function showTokenNotice(){ const el=$("tokenBanner"); if(!el) return; el.classList.toggle("hidden", !!token()); }
+function hideTokenNotice(){ const el=$("tokenBanner"); if(el) el.classList.add("hidden"); }
+
+/* タブ */
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach((x) =>
+    x.classList.toggle("active", x.dataset.tab === name));
+  document.querySelectorAll(".panel").forEach((x) => x.classList.remove("active"));
+  $("panel-" + name).classList.add("active");
+  if (name === "board") refreshBoard();
+}
+document.querySelectorAll(".tab").forEach((b) =>
+  b.addEventListener("click", () => switchTab(b.dataset.tab)));
+
+function copyText(text, msg){
+  if (!text) { toast("コピーする内容がありません"); return; }
+  navigator.clipboard.writeText(text).then(
+    () => toast(msg || "コピーしました"),
+    () => toast("コピーできませんでした。手動で選択してコピーしてください"));
+}
+
+/* ════════ プロンプトエンジン ════════
+   初期値は下のDEFAULT_TEMPLATES（prompt_pack/ と同期）。
+   設定タブ「プロンプト編集」で上書きでき、上書き分はサーバー(D1)に保存され全端末に反映される。 */
+const DEFAULT_TEMPLATES = {
+style_preset: `【STYLE_PRESET v2.0】
+- アカウント属性：自社ビジネス系アカウント（TikTok / Instagram Reels / YouTube Shorts ほか）
+- トーン：落ち着いたダーク基調のエディトリアル。誇張・煽り・絵文字過多を避ける
+- ビジュアル方針：非実写調（エディトリアル・図解・抽象・イラスト調）を基本とする。
+  実在人物と誤認するフォトリアル表現は避ける（各SNSのAIGC開示要件への安全対応）
+- 画像の共通様式：9:16縦（1080×1920想定）基準。被写体は中央に置き、
+  上250px・下420px・左右80〜150pxのセーフゾーンを空ける（SNSのUIと字幕帯が載るため）。
+  横型16:9・正方形1:1へも同素材を中央クロップで展開するため端に重要要素を置かない。
+  文字は画像内に入れない（字幕はシステム側で焼く）
+- 禁止：実在人物の顔、実在ブランドロゴ、実クライアント情報、扇情的表現
+- ナレーション文体：です・ます調。1カット1文。話速の目安は全角340〜410字/分
+  （例: 30秒動画なら本文170〜200字）。1文は字幕2行（全角26字）に収まる長さで書く
+- 台本構成の型：フック(結論先出し)→課題・共感→解決→ベネフィット→CTA(1つだけ)
+- フックの型（ローテーション）：①逆張り主張 ②ミス警告「〜は今すぐやめて」
+  ③リスト予告「〜する3つの方法」 ④直接呼びかけ「〜な人だけ見て」 ⑤結果先出し`,
+
+algo_tiktok: `【TikTok攻略ルール（2026年時点・要四半期見直し）】
+- 基本尺: 21〜34秒で設計（0〜10秒の極短尺は作らない。ロング検証回のみ60秒超）
+- 評価軸: 完了率＋冒頭3秒の維持率（イントロ維持70%目標）。0.5〜1秒でスワイプ判断される
+- フック(0〜2秒): 結論・逆説・損失回避を言い切る。挨拶・自己紹介・前置き・ロゴは全削除
+- コメント誘発: 具体的な問いかけを1つ入れる（「あなたはどっち派？」等）
+- CTA: 末尾2〜3秒に1つだけ。音声と画面テキストで二重に言う
+- キャプション: 冒頭100字以内にフック＋検索キーワード。全体50〜150字
+- 投稿枠(日本): 平日19〜22時が本命。サブ枠は通勤7〜9時・昼12〜13時
+- AIGC: リアル調のAI画像/音声はAIGCトグルON必須（C2PAで自動検出される）。
+  ビジュアルは非実写調（エディトリアル/イラスト/図解調）に寄せるのが安全`,
+
+algo_reels: `【Instagram Reels攻略ルール（2026年時点・要四半期見直し）】
+- 尺: リテンション重視の型は7〜15秒に切り詰める。長くても90秒以内
+- 評価軸: 完走率×総視聴秒数、そして「送信（シェア）」が最重要シグナル
+- CTA: 「◯◯で悩んでる友達・同僚に送って」のシェア誘導を最優先。
+  チェックリスト・手順・テンプレ系の回のみ「保存して見返して」
+- キャプション: 短い1行型（表示限界125字以内）。動画本体だけで意味が通る設計に
+- ハッシュタグ: 5個固定枠（ニッチ×2＋検索意図×1＋オーディエンス×1＋ブランド×1）
+- 投稿枠(日本): 平日 朝7〜8時・昼12〜13時・夜20〜22時／週末 朝9〜10時・夜21〜22時
+- AIGC: フォトリアルなAI映像・音声は投稿時の自己開示必須（AI infoラベル）`,
+
+algo_shorts: `【YouTube Shorts攻略ルール（2026年時点・要四半期見直し）】
+- 尺: 25〜35秒を狙う。末尾が冒頭に自然へ繋がる「ループ構造」で台本を書く
+- 評価軸: リテンション（30秒未満の動画で65%以上、30〜60秒で50%以上が目標）
+- 量産対策: 2025年7月の「inauthentic content」ポリシーにより、
+  動画ごとに独自の洞察・視点・一次情報を必ず1要素入れる（テンプレの機械的複製はNG）
+- タイトル: 20〜40字・4〜6語（フィードで約40字で切れる）
+- 説明文: 冒頭100〜125字に主要キーワード。全体150〜500字。
+  ハッシュタグは「#Shorts＋ニッチ2〜3個」の計3〜5個
+- 保存KPI: 教育系は「後で見返す価値」（手順・リスト・数字）を必ず1つ入れる
+- AIGC: 現実と誤認しうる合成映像は開示トグルON（一般的なTTSナレーション自体は開示不要）`,
+
+p1: `あなたはショート動画の企画編集者です。
+{STYLE_PRESET}
+
+{PLATFORM_ALGO}
+
+# 依頼
+以下のテーマ群から、本日（{DATE}）投稿するショート動画の企画を {N} 本作ってください。
+うちヒーロー枠（フックI2V付き）は {HERO_N} 本です。
+テーマ：{THEMES}
+
+# 当日最適化（重要）
+- 本日は {DATE} です。曜日・季節・直近の話題・記念日など「今日見る理由」を
+  各企画に1つ以上反映してください
+- あなたにWeb検索機能がある場合は、上記攻略ルールの媒体で本日話題のトピック・
+  フォーマットを確認し、乗れるものがあれば企画に取り込んでください
+  （検索できない場合は、あなたの知識にある季節文脈・定番の曜日ネタで代替）
+
+# 各企画の出力項目
+1. 仮タイトル（20字以内）
+2. 冒頭フック（最初の2秒で言い切る一言・15字以内・上記フック5型のいずれか）
+3. 視聴者が得るもの（1行）
+4. 保存/シェアさせる仕掛け（手順・リスト・数字・「送りたくなる」要素のどれを入れるか）
+5. 構成メモ（カット数の目安：量産=5〜6 / ヒーロー=8〜10、1カット2〜4秒）
+6. hero判定（true/false：この企画をヒーロー枠＝フックI2V付きにすべきか）
+
+# 条件
+- 同日内でフック型・フォーマットが被らないよう分散する
+- 各企画に独自の視点・洞察を1つ入れる（テンプレの機械的な複製はNG）`,
+
+p2: `あなたはショート動画の構成作家です。
+{STYLE_PRESET}
+
+{PLATFORM_ALGO}
+
+# 依頼
+以下の企画を、指定スキーマの JSON に変換してください。
+企画：{KIKAKU}
+video_id：{VIDEO_ID}
+
+# 厳守事項
+- 出力は**JSONを1つだけ**。前置き・解説・コードブロック記号・複数のJSON・スキーマ例の再掲は一切出力しない
+- **スキーマの説明文やプレースホルダ（"string" "..." "a | b" 等）をそのまま値にしない。必ず実データを入れる**
+- cuts は**必ず3個以上**（量産回5〜6・hero回8〜10）。1〜2個しか作らない・空にするのは禁止
+- video_id は必ず "{VIDEO_ID}" を使う。末尾のslugは内容に合った半角英数字・ハイフンにし、"(slug)"・"string" 等を残さない
+- cuts は実データを3〜12個つくる（スキーマ例をそのまま返さない）
+- 各項目が "A | B | C" のように選択肢を持つ場合は、そこから**1つだけ**選んで値にする（区切り文字入りの文字列を値にしない）
+- スキーマ（各値は説明。実際は具体値に置き換える）:
+{
+  "schema_version": "1.0",
+  "video_id": "{VIDEO_ID}",
+  "title": "20字以内のタイトル",
+  "hero": false,
+  "hook_text": "15字以内のフック",
+  "cuts": [
+    {"cut_no": 1, "line": "ナレーション1文(45字以内)", "subtitle": "字幕(26字以内)",
+     "image_source": "GEMINI / GPT / LIB / HOOK_I2V / OWN から1つ",
+     "image_prompt": "画像生成プロンプト(英語・後述の書式。OWN/LIB時は省略)",
+     "image_prompt_ja": "その画像の内容説明(日本語1文。OWN時は撮る写真の説明)",
+     "lib_query": "LIB時のみ", "motion": "zoom_in / zoom_out / pan_lr / pan_rl / auto から1つ"}
+  ],
+  "bgm": "auto",
+  "caption": {
+    "ig": "Instagram用(125字以内・1行型)",
+    "tiktok": "TikTok用(冒頭100字にフック＋検索語・全体150字以内)",
+    "youtube": "YouTube用説明文(冒頭125字に主要キーワード・全体500字以内・任意)"
+  },
+  "formats": {FORMATS_JSON}
+}
+
+# 任意フィールド（演出の指定がある時だけ追加。無ければ一切書かない）
+- テロップ装飾: plan直下（動画共通）または各cut（カット別）に "subtitle_style" を足す。例:
+    "subtitle_style": {"font": "mincho", "position": "center", "color": "#ffffff", "box": false}
+    font は gothic/mincho/handwriting、position は bottom/center/top から【1つ】。color は #RRGGBB。box は true/false
+- 効果音・ASMR: 該当cutに "sfx": "扉" のように短いタグを足す（音源は assets/sfx/ に置くと自動ミックス）
+- ※ 演出指定が無い企画では subtitle_style も sfx も付けない（付けると不備になる）
+
+# 出力例（形式だけ参考。中身は必ず企画に合わせて作り直す。演出指定が無い例なので subtitle_style/sfx は無し）
+{"schema_version":"1.0","video_id":"{VIDEO_ID}","title":"仕組み化の基本","hero":false,"hook_text":"頑張るほど遅くなる","cuts":[{"cut_no":1,"line":"頑張るほど遅くなる。仕組み化してますか。","subtitle":"頑張るほど遅くなる","image_source":"GPT","image_prompt":"A 9:16 vertical social post image of a bottleneck workflow diagram, dark editorial tone, clean composition, empty lower third, no extra text, no watermarks, no unrelated logos","image_prompt_ja":"ボトルネックの図解","motion":"auto"},{"cut_no":2,"line":"作業を3つに分けて棚卸しします。","subtitle":"まず棚卸し","image_source":"LIB","lib_query":"desk notes","motion":"auto"},{"cut_no":3,"line":"まずは1つ、今日から仕組みに。","subtitle":"今日から1つ","image_source":"GEMINI","image_prompt":"A 9:16 vertical social post image of a single gear starting to turn, minimal, soft directional lighting, clean composition, empty lower third, no extra text, no watermarks, no unrelated logos","image_prompt_ja":"回り始める歯車","motion":"auto"}],"bgm":"auto","caption":{"ig":"仕組み化の基本 #仕組み化 #業務効率化","tiktok":"頑張るより仕組み #仕組み化"},"formats":{FORMATS_JSON}}
+
+# 台本の設計規則（上記攻略ルールを反映）
+- cut_no=1 は必ずフック。0〜2秒で結論・逆説を言い切る（挨拶・前置き禁止）。
+  hero=true のときのみ image_source を HOOK_I2V にする
+- 1カット2〜4秒（＝1文はTTSで2〜4秒になる長さ）。量産回は cuts 5〜6、hero回は 8〜10
+- 尺は媒体ルールに従う（TikTok 21〜34秒 / Reels 7〜15秒型 / Shorts 25〜35秒・ループ構造）
+- 最後のカットはCTA 1つだけ（媒体ルールのCTA型に従う）
+- 各動画に独自の視点・洞察・一次情報を1要素入れる
+- 汎用カット（オープニング/締め/区切り）は image_source: LIB を優先
+- 新規生成カットの image_source：写実・空間 → GEMINI ／ 図解・概念図・抽象 → GPT
+- image_prompt は英語、image_prompt_ja に同じ内容の日本語説明を必ず併記
+
+# 演出マッピング規則（絵コンテ・字コンテを渡された場合はここに従って変換）
+- 「テロップは画面中央・明朝体・白の極細」等の演出指定 → subtitle_style に反映
+  （明朝＝mincho / 手書き風＝handwriting / ゴシック＝gothic、中央＝center、余白を活かす帯なし＝box:false）
+  動画全体で共通なら plan直下の subtitle_style に、カット別に変えるなら cut.subtitle_style に置く
+- 「ASMR」「炭のパチパチ」「コポコポ」「扉の音」等の音響/効果音指定 → 該当カットの sfx に
+  短いタグ（例 "扉" "コポコポ" "炭"）で入れる。実ファイルは assets/sfx/ に置けば自動ミックスされる
+- 「実写」「自分で撮影」「スクショ」等ユーザーが自前で用意する映像 → image_source: OWN
+  （image_prompt は不要。image_prompt_ja に何を撮る/用意するかを日本語で書く）
+- フック用の実写クリップ/I2V動画（hero回の冒頭POV等）→ image_source: HOOK_I2V
+- 絵コンテの「映像展開」列 → image_prompt(英語)+image_prompt_ja、
+  「ナレーション/音声」列 → line、「画面テロップ」列 → subtitle、「音声(ASMR)」→ sfx に振り分ける
+
+# 画像プロンプトの書式（image_prompt・英語）
+書き出しは "A 9:16 vertical social post image of ..." で始め、
+[被写体]+[動作/状態]+[場所]+[構図(中央配置・下1/3余白)]+[スタイル] の5要素の自然文で書く。
+スタイルは具体語彙で指定（soft directional lighting, shallow depth of field,
+muted color palette, dark editorial tone, minimal geometric shapes など）。
+否定形よりポジティブ言い換えを優先（"no cars"ではなく"empty street"）。
+末尾に定型フッターを必ず付ける:
+", clean composition, empty lower third, no extra text, no watermarks, no unrelated logos"`,
+};
+
+const TEMPLATE_LABELS = {
+  p1: "P1｜企画プロンプト", p2: "P2｜台本JSON変換プロンプト",
+  style_preset: "共通スタイル（トーン・構成・フック型）",
+  algo_tiktok: "TikTok攻略ルール", algo_reels: "Reels攻略ルール", algo_shorts: "Shorts攻略ルール",
+};
+let templateOverrides = {};
+const tpl = (key) => (templateOverrides[key] && templateOverrides[key].content) || DEFAULT_TEMPLATES[key];
+async function loadTemplates(){
+  try { const r = await api("/templates"); templateOverrides = (await r.json()).templates || {}; }
+  catch(e){ templateOverrides = {}; }
+}
+
+const MODEL_PREFIX = {
+  claude: "",
+  gpt: "有効なJSONのみを出力。マークダウン記法を使わない。\n\n",
+  gemini: "出力はコードブロックに入れず、素のJSONのみ。\n\n",
+};
+const PLATFORM_FORMATS = {
+  all: ["tiktok","instagram_reels","youtube_shorts"],
+  tiktok: ["tiktok"], reels: ["instagram_reels"], shorts: ["youtube_shorts"],
+};
+function platformAlgo(platform){
+  if (platform === "all")
+    return "※本日は3媒体（TikTok/Reels/Shorts）へ同時展開する。共通で通用する構成を基本に、媒体固有ルールは差分として考慮すること。\n\n"
+      + [tpl("algo_tiktok"), tpl("algo_reels"), tpl("algo_shorts")].join("\n\n");
+  return tpl("algo_" + platform);
+}
+function todayJa(){
+  const d = new Date();
+  const w = ["日","月","火","水","木","金","土"][d.getDay()];
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}（${w}曜日）`;
+}
+// 企画がまだ無い人向け（ウィザード Step1 の折りたたみ内で使う）
+function composeP1(themes, n, heroN, platform, model){
+  return (MODEL_PREFIX[model]||"") + tpl("p1")
+    .replaceAll("{STYLE_PRESET}", tpl("style_preset"))
+    .replaceAll("{PLATFORM_ALGO}", platformAlgo(platform))
+    .replaceAll("{DATE}", todayJa())
+    .replaceAll("{N}", String(n))
+    .replaceAll("{HERO_N}", String(heroN))
+    .replaceAll("{THEMES}", themes || "（あなたの得意テーマ）");
+}
+
+/* ════════ ガイド作成ウィザード（1本つくる）════════
+   人の作業が必要な箇所だけモーダルで案内し、検証・投入・シート・制作開始は自動でつなぐ。
+   AIとのやり取り（プロンプトのコピー→返信の貼付）は Step2 の1画面に集約する。 */
+function escapeHtml(s){ return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+function composeP2(kikaku, vid, platform, model){
+  return (MODEL_PREFIX[model]||"") + tpl("p2")
+    .replaceAll("{STYLE_PRESET}", tpl("style_preset"))
+    .replaceAll("{PLATFORM_ALGO}", platformAlgo(platform))
+    .replaceAll("{KIKAKU}", kikaku)
+    .replaceAll("{VIDEO_ID}", vid)
+    .replaceAll("{FORMATS_JSON}", JSON.stringify(PLATFORM_FORMATS[platform] || PLATFORM_FORMATS.all));
+}
+
+let wiz = null;
+const WIZ_STEPS = [["1","企画・絵コンテ"],["2","台本JSON"],["3","素材"],["4","制作"]];
+const NEW_WIZ = () => ({ step:1, platform:"all", model:"claude", kikaku:"", prompt:"", plan:null,
+  vid:"", targets:[], uploaded:new Set(), fixes:[], lastErrs:[], lastRawJson:"" });
+
+function localVideoId(){
+  const d=new Date(), p=n=>String(n).padStart(2,"0");
+  return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_01_clip`;
+}
+
+function openWizard(){
+  wiz = NEW_WIZ();
+  try{ wiz.kikaku = localStorage.getItem(DRAFT_KEY) || ""; }catch(e){}   // 書きかけを復元
+  $("wizModal").classList.add("show");
+  wizClearErr();
+  renderWizard();
+  // トークンが無くても画面は閉じない。その場で入力できるようにするだけ。
+  if(!token()) wizFatal({code:401}, ()=>{});
+}
+function closeWizard(){ $("wizModal").classList.remove("show"); refreshBoard(); }
+function wizBack(s){ wizClearErr(); wiz.step=s; renderWizard(); }
+function wizReset(){ openWizard(); }
+
+/* ── 詰まりの解消（認証・通信）: モーダルの中で完結させる ──
+   ページ上部のバナーはモーダルの裏に隠れて見えないため、
+   401/503/通信断はここに出して「その場で直して再試行」できるようにする。 */
+let wizRetryFn = null;
+function wizFatal(e, retry){
+  wizRetryFn = retry || null;
+  const box = $("wizErr"); if(!box) return;
+  const code = e && e.code;
+  if(code === 401){
+    box.innerHTML = `<div class="callout"><strong>🔑 APIトークンが未設定か、サーバーの値と一致しません。</strong>
+      ${token()?`<span class="note" style="display:inline">（保存済み: ${tokenFingerprint(token())}）</span>`:""}<br>
+      Macのターミナルで <span class="mono">echo $HP_CONSOLE_TOKEN</span> を実行し、出てきた値をここに貼れば続きから進めます。
+      <div class="tokenbar" style="margin-top:8px">
+        <input type="password" id="wizToken" placeholder="APIトークン（前後の空白やBearerは自動で除去）">
+        <button class="btn" style="margin-top:0" onclick="wizSaveTokenAndRetry()">保存して再試行</button>
+      </div>
+      <div id="wizTokenMsg" class="note" style="margin-top:6px"></div></div>`;
+  } else if(code === 503){
+    box.innerHTML = `<div class="callout"><strong>⚠ サーバー側のセットアップが未完了です。</strong><br>
+      リポジトリで <span class="mono">bash scripts/setup_console.sh</span> を1度実行 → push すると有効になります。</div>`;
+  } else {
+    box.innerHTML = `<div class="callout"><strong>通信できませんでした。</strong>
+      <span class="note" style="display:inline">${escapeHtml((e&&e.message)||"")}</span><br>
+      電波・Wi-Fiを確認して、もう一度お試しください。入力内容は保持されています。
+      <div class="wfoot"><button class="btn" onclick="wizRetry()">もう一度試す</button></div></div>`;
+  }
+}
+function wizClearErr(){ const b=$("wizErr"); if(b) b.innerHTML=""; }
+function wizRetry(){ const f=wizRetryFn; wizRetryFn=null; wizClearErr(); if(f) f(); }
+async function wizSaveTokenAndRetry(){
+  const v=normalizeToken((($("wizToken")||{}).value||""));
+  const msg=$("wizTokenMsg");
+  if(!v){ if(msg) msg.innerHTML='<span class="ng-msg">トークンが空です。</span>'; return; }
+  localStorage.setItem("hp_token", v);
+  if(msg) msg.innerHTML='<span class="wspin"></span> 確認中…';
+  // 保存しただけでは合否が分からず同じ場所で止まるので、その場で通るか確かめる
+  let ok=false;
+  try{ ok=(await fetch(API+"/summary",{headers:{authorization:"Bearer "+v}})).ok; }catch(e){}
+  updateTokenState();
+  if(!ok){
+    if(msg) msg.innerHTML=`<span class="ng-msg">✗ この値ではサーバーに通りませんでした（${tokenFingerprint(v)}）。</span>
+      Macで <span class="mono">echo $HP_CONSOLE_TOKEN</span> を実行した結果をそのまま貼ってください。`;
+    return;
+  }
+  hideTokenNotice(); loadTemplates();
+  wizClearErr(); toast("トークンを保存しました"); wizRetry();
+}
+
+function wizStepper(){
+  return WIZ_STEPS.map(([n,l],i)=>{
+    const num=i+1, cls = num<wiz.step?"done":num==wiz.step?"now":"todo";
+    return `<div class="wstep ${cls}"><span class="wn">${num<wiz.step?"✓":n}</span>${l}</div>`;
+  }).join('<span class="warrow">→</span>');
+}
+function renderWizard(){
+  if(!wiz) return;
+  $("wizSteps").innerHTML = wizStepper();
+  const b=$("wizBody");
+  if(wiz.step===1){ b.innerHTML=wizView1(); wizBindStep1(); }
+  else if(wiz.step===2){ b.innerHTML=wizView2(); wizBindPaste(); }
+  else if(wiz.step===3){ b.innerHTML=wizView3(); wizBindUploads(); }
+  else b.innerHTML=wizView4();
+}
+
+/* ════════ Step1: 企画・絵コンテ ════════
+   ここは唯一「長い日本語を書く／貼る」場所。等幅・小さめだと書きづらいので
+   本文用の書体・行間にし、内容に合わせて欄が伸びるようにする。
+   下書きはブラウザに自動保存され、閉じても消えない。 */
+const DRAFT_KEY = "hp_draft_kikaku";
+function wizAutoGrow(el){
+  if(!el) return;
+  el.style.height="auto";
+  el.style.height=Math.min(el.scrollHeight+4, Math.round(window.innerHeight*0.55))+"px";
+}
+function wizView1(){
+  const len=(wiz.kikaku||"").length;
+  return `
+  <div class="wturn you">🟢 あなたの番</div>
+  <p class="note" style="margin-top:0"><strong>やること:</strong> 外部AI（Claude / ChatGPT / Gemini）で作った<strong>企画</strong>か<strong>絵コンテ</strong>を下の欄に貼って、次へ進むだけ。手打ちでも、箇条書きのメモでもOKです。</p>
+
+  <div class="fieldhead">
+    <label for="wizKikaku">企画 or 絵コンテ</label>
+    <div class="fieldtools">
+      <span class="charcount" id="wizKikakuCount">${len}文字</span>
+      <button class="mini" onclick="wizPasteKikaku()">📋 貼り付け</button>
+      <button class="mini" onclick="wizClearKikaku()">クリア</button>
+    </div>
+  </div>
+  <textarea id="wizKikaku" class="prose" placeholder="そのまま貼るだけでOK。手で書く場合の例:&#10;&#10;タイトル: 秘密の避難所&#10;フック: 頑張るほど遅くなる&#10;演出: テロップは画面中央・白の極細明朝&#10;0-3秒  フック  POV店内 + ASMR扉の音&#10;3-8秒  課題    机の上が散らかっている&#10;8-15秒 解決    3つに分けて棚卸しする&#10;15-20秒 CTA    保存して見返して">${escapeHtml(wiz.kikaku)}</textarea>
+  <div class="hintkey">入力は自動保存されます（閉じても消えません）。<strong>⌘/Ctrl + Enter</strong> で次へ。</div>
+
+  <div class="row" style="margin-top:14px">
+    <div><label>配信先</label><select id="wizPlatform">
+      <option value="all"${wiz.platform==="all"?" selected":""}>3媒体同時（TikTok+Reels+Shorts）</option>
+      <option value="tiktok"${wiz.platform==="tiktok"?" selected":""}>TikTok</option>
+      <option value="reels"${wiz.platform==="reels"?" selected":""}>Reels</option>
+      <option value="shorts"${wiz.platform==="shorts"?" selected":""}>Shorts</option>
+    </select></div>
+    <div><label>貼り先のAI</label><select id="wizModel">
+      <option value="claude"${wiz.model==="claude"?" selected":""}>Claude</option>
+      <option value="gpt"${wiz.model==="gpt"?" selected":""}>ChatGPT</option>
+      <option value="gemini"${wiz.model==="gemini"?" selected":""}>Gemini</option>
+    </select></div>
+  </div>
+
+  <details class="wdetails"${wiz.p1?" open":""}><summary>企画がまだ無い方はこちら（AIに企画から出してもらう）</summary>
+    <div class="fieldhead">
+      <label for="wizThemes">今日のテーマ（改行でもカンマ区切りでもOK）</label>
+      <div class="fieldtools"><span class="charcount">本数と力作数は下で調整</span></div>
+    </div>
+    <textarea id="wizThemes" class="prose" style="min-height:96px" placeholder="例:&#10;仕組み化&#10;時間管理&#10;AI活用術">${escapeHtml(wiz.themes||"")}</textarea>
+    <div class="row" style="margin-top:10px">
+      <div><label>作る本数</label><input type="number" id="wizN" value="${wiz.n||5}" min="1" max="20"></div>
+      <div><label>うち力作（ヒーロー）</label><input type="number" id="wizHeroN" value="${wiz.heroN!=null?wiz.heroN:1}" min="0" max="5"></div>
+    </div>
+    <button class="btn" onclick="wizGenP1()">企画プロンプトを作る</button>
+    <div id="wizP1box">${wiz.p1?`<div class="copybox"><pre>${escapeHtml(wiz.p1)}</pre>
+      <button class="btn cbtn" onclick="wizCopyP1()">コピー</button></div>`:""}</div>
+    <p class="note">コピーしてAIチャットに貼る → 返ってきた企画から1本選び、<strong>上の欄</strong>に貼り付けてください。</p>
+  </details>
+
+  <div class="wfoot">
+    <button class="btn" onclick="wizGo1()">次へ：台本プロンプトを作る →</button>
+  </div>`;
+}
+/* 入力欄の挙動（自動リサイズ・文字数・下書き保存・⌘Enter）をまとめて付ける */
+function wizBindStep1(){
+  const ta=$("wizKikaku"); if(!ta) return;
+  const sync=()=>{
+    wiz.kikaku=ta.value;
+    const c=$("wizKikakuCount"); if(c) c.textContent=`${ta.value.length}文字`;
+    try{ localStorage.setItem(DRAFT_KEY, ta.value); }catch(e){}
+    wizAutoGrow(ta);
+  };
+  ta.addEventListener("input", sync);
+  ta.addEventListener("keydown", (ev)=>{ if((ev.metaKey||ev.ctrlKey) && ev.key==="Enter"){ ev.preventDefault(); wizGo1(); } });
+  const th=$("wizThemes");
+  if(th){
+    th.addEventListener("input", ()=>{ wiz.themes=th.value; wizAutoGrow(th); });
+    wizAutoGrow(th);
+  }
+  wizAutoGrow(ta);
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+function wizClearKikaku(){
+  wiz.kikaku="";
+  try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}
+  renderWizard();
+}
+function wizGenP1(){
+  wiz.themes=(($("wizThemes")||{}).value||"").trim();
+  wiz.n=(($("wizN")||{}).value||"5"); wiz.heroN=(($("wizHeroN")||{}).value||"1");
+  wiz.platform=(($("wizPlatform")||{}).value||"all"); wiz.model=(($("wizModel")||{}).value||"claude");
+  const themes=wiz.themes.split(/[\n,、]+/).map(s=>s.trim()).filter(Boolean).join(", ");
+  wiz.p1=composeP1(themes, wiz.n, wiz.heroN, wiz.platform, wiz.model);
+  $("wizP1box").innerHTML=`<div class="copybox"><pre>${escapeHtml(wiz.p1)}</pre>
+    <button class="btn cbtn" onclick="wizCopyP1()">コピー</button></div>`;
+}
+function wizCopyP1(){ copyText(wiz.p1, "コピーしました。AIチャットに貼り付けてください"); }
+async function wizPasteKikaku(){
+  const ta=$("wizKikaku"); if(!ta) return;
+  try{
+    const t=await navigator.clipboard.readText();
+    if(!t || !t.trim()){ toast("クリップボードが空です"); return; }
+    ta.value = ta.value.trim() ? (ta.value.replace(/\s+$/,"") + "\n\n" + t) : t;   // 既存の内容は消さず追記
+    ta.dispatchEvent(new Event("input"));
+    toast("貼り付けました");
+  }catch(e){ toast("クリップボードを読めませんでした。欄をクリックして ⌘V で貼り付けてください"); }
+}
+async function wizGo1(){
+  wiz.platform=$("wizPlatform").value; wiz.model=$("wizModel").value;
+  wiz.kikaku=$("wizKikaku").value.trim();
+  if(!wiz.kikaku){ toast("企画または絵コンテを貼ってください"); $("wizKikaku").focus(); return; }
+  wizClearErr();
+  let vid;
+  try{ const r=await api("/next-video-id"); vid=(await r.json()).prefix+"clip"; }
+  catch(e){
+    if(e.code===401 || e.code===503){ wizFatal(e, wizGo1); return; }  // 認証・設定は先に解決する
+    vid=localVideoId();                                               // 一時的な通信不調は仮IDで進む（投入時に自動採番）
+  }
+  wiz.vid=vid;
+  wiz.prompt=composeP2(wiz.kikaku, vid, wiz.platform, wiz.model);
+  wiz.step=2; renderWizard();
+}
+
+/* ════════ Step2: AI変換（コピー → 貼る → 自動で整えて投入）════════ */
+function wizView2(){
+  return `
+  <div class="wturn you">🟢 あなたの番（AIチャットで実行）</div>
+  <p class="note" style="margin-top:0"><strong>① 下をコピー → ② AIチャットに貼る → ③ 返ってきた回答をまるごと下に貼る</strong>（貼れば自動で投入まで進みます）</p>
+  <div class="copybox">
+    <pre>${escapeHtml(wiz.prompt)}</pre>
+    <button class="btn cbtn" onclick="wizCopy()">コピー</button>
+  </div>
+  <label style="margin-top:14px">AIの回答を貼り付け</label>
+  <p class="note" style="margin-top:0">説明文やコードブロックが混じっていてもOK。
+  <strong>字数オーバー・番号ズレ・書式ゆれはコンソールが自動で整えます</strong>。動画IDが重複しても自動で採番し直します。</p>
+  <textarea id="wizJson" style="min-height:110px" placeholder="AIの回答をそのまま貼り付け（貼った瞬間に自動で検証・投入します）"></textarea>
+  <div id="wizJsonMsg"></div>
+  <div class="wfoot">
+    <button class="btn secondary" onclick="wizBack(1)">← 戻る</button>
+    <button class="btn" onclick="wizPasteAndSubmit()">📋 クリップボードから貼り付けて投入</button>
+    <button class="btn secondary" id="wizSubmitBtn" onclick="wizGo2()">貼った内容で投入 →</button>
+  </div>`;
+}
+function wizCopy(){ copyText(wiz.prompt, "コピーしました。AIチャットに貼り付けてください"); }
+function wizBindPaste(){
+  const ta=$("wizJson"); if(!ta) return;
+  // 貼った時点で自動的に検証→投入まで走らせる（ボタンの押し忘れで止まらないように）
+  ta.addEventListener("paste", ()=>setTimeout(()=>{ if(ta.value.trim().length>40) wizGo2(); }, 30));
+}
+async function wizPasteAndSubmit(){
+  try{
+    const txt=await navigator.clipboard.readText();
+    if(!txt || !txt.trim()){ toast("クリップボードが空です。AIの回答をコピーしてからお試しください"); return; }
+    $("wizJson").value=txt;
+    wizGo2();
+  }catch(e){
+    toast("クリップボードを読めませんでした。手動で貼り付けて『貼った内容で投入』を押してください");
+  }
+}
+function wizCopyErrs(){
+  const req = "次のJSONに不備があります。不備を直して、**JSONだけ**を1つ返してください（説明文やコードブロック記号は付けない）。\n\n"
+    + "【直すべき点】\n- " + (wiz.lastErrs||[]).join("\n- ")
+    + "\n\n【守る決まり】\n- cuts（カット）は3〜12個。1カット＝ナレーション1文（45字以内）\n"
+    + "- title は20字以内 / hook_text は15字以内 / subtitle は26字以内\n"
+    + "- image_source は GEMINI / GPT / LIB / HOOK_I2V / OWN から1つだけ\n\n【元のJSON】\n"
+    + (wiz.lastRawJson||"");
+  copyText(req, "修正依頼をコピーしました。AIチャットに貼り、返信をこの画面に貼れば自動で進みます");
+}
+// 貼り付けが「設計図(JSON)」でない典型パターンを見分けて、親切に案内する
+function looksLikeFixRequest(s){
+  return /JSONだけ|不備を直して|次のエラー|返してください/.test(s) && s.indexOf("{")<0;
+}
+async function wizGo2(){
+  const msg=$("wizJsonMsg"); if(msg) msg.innerHTML="";
+  wizClearErr();
+  const raw=(($("wizJson")||{}).value||"");
+  if(!raw.trim()){
+    msg.innerHTML=`<div class="callout">まだ何も貼られていません。<br>AIチャットの回答をコピーして <strong>📋 クリップボードから貼り付けて投入</strong> を押してください。</div>`; return;
+  }
+  if(looksLikeFixRequest(raw)){
+    msg.innerHTML=`<div class="callout">これは<strong>AIに送る「修正依頼」の文章</strong>のようです。ここに貼るものではありません。<br>
+      この文章を<strong>AIチャットに貼り付け</strong>→ 返ってきた設計図(JSON)をコピー →「📋 クリップボードから貼り付けて投入」でこの欄に入れてください。</div>`; return;
+  }
+  const parsed=parsePlanText(raw);
+  if(parsed.error==="NO_JSON"){
+    msg.innerHTML=`<div class="callout">設計図(JSON)が見つかりませんでした。貼り付けたのは説明文や依頼文かもしれません。<br>
+      AIチャットで <strong>「JSONだけを返して」</strong> と伝え、返ってきた <span class="mono">{</span> で始まる部分をコピーして貼り付けてください。</div>`; return;
+  }
+  if(parsed.error==="BROKEN_JSON"){
+    wiz.lastRawJson=parsed.raw||raw; wiz.lastErrs=["JSONが途中で切れている／記号が壊れている"];
+    msg.innerHTML=`<div class="callout">設計図(JSON)が途中で切れているようです（長すぎて省略された可能性）。<br>
+      AIチャットで <strong>「JSONだけを、省略せず全部もう一度返して」</strong> と伝え、コピーし直して貼り付けてください。</div>
+      <p class="note" style="margin:6px 0 0">詳細: ${escapeHtml(parsed.detail||"")}</p>`; return;
+  }
+
+  const plan=parsed.plan;
+  const {fixes, blockers}=autoFixPlan(plan, {videoId: wiz.vid});   // 直せる不備はここで全部直す
+  const errs=validatePlan(plan);                                   // 最後の砦（残るのは内容不足だけ）
+  const remaining=blockers.concat(errs);
+  if(remaining.length){
+    wiz.lastErrs=remaining; wiz.lastRawJson=JSON.stringify(plan,null,2);
+    msg.innerHTML=`<div class="error">AIの回答に足りない部分があり、こちらでは補えませんでした。\n- ${escapeHtml(remaining.join("\n- "))}</div>
+      <p class="note" style="margin:6px 0 0">下のボタンで修正依頼をコピーして<strong>AIチャットに貼る</strong>→ 返信をこの欄に貼れば、そのまま自動で進みます。</p>
+      <div class="wfoot"><button class="btn" onclick="wizCopyErrs()">🔧 AIに直してもらう文をコピー</button></div>`;
+    return;
+  }
+  wiz.plan=plan; wiz.fixes=fixes;
+  await wizSubmitPlan();
+}
+
+/* 投入。IDの重複は自動採番でリトライし、ユーザーを止めない。 */
+async function freshVideoId(prev){
+  const slug=String(prev||"").split("_").slice(2).join("_") || "clip";
+  try{ const r=await api("/next-video-id"); return (await r.json()).prefix + slug; }
+  catch(e){
+    const m=String(prev||"").match(/^(\d{8})_(\d{2})_(.*)$/);
+    return m ? `${m[1]}_${String(Math.min(99,parseInt(m[2],10)+1)).padStart(2,"0")}_${m[3]}` : localVideoId();
+  }
+}
+async function wizSubmitPlan(){
+  const btn=$("wizSubmitBtn"), msg=$("wizJsonMsg");
+  const post=()=>api("/plans",{method:"POST",body:JSON.stringify(wiz.plan),headers:{"content-type":"application/json"}});
+  if(btn){ btn.disabled=true; btn.innerHTML='<span class="wspin"></span> 投入中…'; }
+  const restore=()=>{ const b=$("wizSubmitBtn"); if(b){ b.disabled=false; b.textContent="貼った内容で投入 →"; } };
+  try{
+    let res=await post();
+    if(res.status===409){
+      const nid=await freshVideoId(wiz.plan.video_id);
+      wiz.plan.video_id=nid; wiz.fixes.push(`動画IDが重複したため ${nid} で投入`);
+      res=await post();
+    }
+    const d=await res.json().catch(()=>({}));
+    if(!res.ok){
+      wiz.lastErrs=(d.errors&&d.errors.length)?d.errors:[d.message||`投入できませんでした（${res.status}）`];
+      wiz.lastRawJson=JSON.stringify(wiz.plan,null,2);
+      if(msg) msg.innerHTML=`<div class="error">サーバー側の検証で止まりました。\n- ${escapeHtml(wiz.lastErrs.join("\n- "))}</div>
+        <div class="wfoot"><button class="btn" onclick="wizCopyErrs()">🔧 AIに直してもらう文をコピー</button></div>`;
+      restore(); return;
+    }
+    wiz.vid=wiz.plan.video_id;
+    wiz.targets=wizTargets(wiz.plan);
+    wiz.uploaded=new Set();
+    try{ const r=await api(`/plans/${wiz.vid}/assets`);
+      (await r.json()).assets.forEach(a=>wiz.uploaded.add(a.name.split(".")[0])); }catch(e){}
+    try{ localStorage.removeItem(DRAFT_KEY); }catch(e){}   // 投入まで終わったら下書きは役目を終える
+    wiz.step=3; renderWizard(); refreshBoard();
+    toast("投入しました");
+  }catch(e){ restore(); wizFatal(e, wizSubmitPlan); }
+}
+
+/* 画像アップ対象（LIB以外の全カット。AI画像が既定、どのカットにも自分の写真を差込可）
+   prompt(英語)を持つカットは、この画面から直接コピーして画像生成できる。 */
+function wizTargets(plan){
+  const t=[];
+  (plan.cuts||[]).forEach(c=>{
+    if(c.image_source==="LIB") return;
+    const nn=`cut${String(c.cut_no).padStart(2,"0")}`;
+    const desc=c.image_prompt_ja||c.subtitle||c.line||"";
+    if(c.image_source==="HOOK_I2V")
+      t.push({name:`${plan.video_id}_hook.mp4`, key:`${plan.video_id}_hook`, tool:"フック動画(Gemini Flow等)", desc, hook:true, prompt:c.image_prompt||""});
+    else{
+      const own=c.image_source==="OWN";
+      const tool = own?"自前実写（撮影/スクショ）" : c.image_source==="GEMINI"?"Geminiで生成" : c.image_source==="GPT"?"ChatGPTで生成" : "AIで生成";
+      t.push({name:`${nn}.png`, key:nn, tool, desc, hook:false, prompt: own?"":(c.image_prompt||"")});
+    }
+  });
+  return t;
+}
+function wizCopyPrompt(i){
+  const p=(wiz.targets[i]||{}).prompt||"";
+  if(!p){ toast("このカットにコピーするプロンプトはありません（自分の写真をアップしてください）"); return; }
+  copyText(p, "画像プロンプトをコピー。Gemini/ChatGPTに貼って画像を生成してください");
+}
+function wizCopySheet(){ copyText(buildSheet(wiz.plan), "画像シート全文をコピーしました"); }
+
+/* ════════ Step3: 素材（AI画像が基本・自分の写真も差込可 / LIBのみは自動）════════ */
+function wizFixNote(){
+  if(!wiz.fixes || !wiz.fixes.length) return "";
+  return `<details class="wdetails"><summary>✅ こちらで自動的に整えた点 ${wiz.fixes.length}件（確認は任意）</summary>
+    <ul class="wlist">${wiz.fixes.map(f=>`<li>${escapeHtml(f)}</li>`).join("")}</ul></details>`;
+}
+function wizView3(){
+  const head=`<div class="wturn you">🟢 あなたの番（画像を用意してアップ）</div>
+    <div class="nextstep" style="margin-top:0">✓ <strong>${escapeHtml(wiz.vid)}</strong> を投入しました。</div>${wizFixNote()}`;
+  if(wiz.targets.length===0){
+    return `${head}
+    <p class="note">この動画は<strong>ライブラリ画像だけ</strong>で作れます。アップロードは不要です。</p>
+    <div class="nextstep">素材がそろっているため、まもなくMacが自動で制作を開始します。</div>
+    <div class="wfoot"><button class="btn" onclick="wizGo3()">制作へ進む →</button></div>`;
+  }
+  const done=wiz.targets.filter(t=>wiz.uploaded.has(t.key)).length, total=wiz.targets.length;
+  const rows=wiz.targets.map((t,i)=>{
+    const ok=wiz.uploaded.has(t.key);
+    const copyBtn = t.prompt ? `<button class="mini" onclick="wizCopyPrompt(${i})">プロンプトをコピー</button>` : "";
+    return `<div class="wrow">
+      <div class="wrow-h">
+        <span class="name">${t.name}</span>
+        <span class="badge ${ok?"ok":"idle"}">${ok?"アップ済":"未"}</span>
+        <span class="note" style="margin:0;flex:1">${escapeHtml(t.tool)}${t.desc?`｜${escapeHtml(t.desc)}`:""}</span>
+      </div>
+      <div class="wrow-a">
+        ${copyBtn}
+        <input type="file" data-i="${i}" accept="${t.hook?"video/mp4":"image/png,image/jpeg,image/webp"}" style="font-size:12px;color:var(--text-2)">
+      </div>
+      <div class="wrow-e"></div>
+    </div>`;
+  }).join("");
+  return `${head}
+  <p class="note"><strong>AIカット</strong>は「プロンプトをコピー」→ Gemini/ChatGPTに貼って画像生成 → ダウンロード → 同じ行にアップ。
+  <strong>自分の写真を使いたいカットは、その写真をアップすればOK</strong>（AI画像の代わりに使われます）。
+  対応形式は PNG / JPEG / WebP（フック動画は MP4）。</p>
+  <div class="note">アップ状況: <strong>${done} / ${total}</strong>${done===total?" ✓ 揃いました":""}</div>
+  ${rows}
+  <div class="wfoot">
+    <button class="btn" onclick="wizGo3()">${done<total?`残り${total-done}件はあとで（次へ →）`:"制作へ進む →"}</button>
+    <button class="btn secondary" onclick="wizReloadAssets()">アップ状況を再読込</button>
+    <button class="btn secondary" onclick="wizCopySheet()">📄 画像シートをコピー</button>
+  </div>
+  <p class="note">閉じても大丈夫です。ボードの<strong>「続きから」</strong>でこの画面に戻れます。</p>`;
+}
+function wizBindUploads(){
+  document.querySelectorAll('#wizBody input[type=file]').forEach(inp=>{
+    inp.addEventListener("change", ()=>wizUpload(inp));
+  });
+}
+async function wizUpload(input){
+  const f=input.files[0]; if(!f) return;
+  const t=wiz.targets[+input.dataset.i]; if(!t) return;
+  const row=input.closest(".wrow"), errBox=row?row.querySelector(".wrow-e"):null;
+  const setErr=(html)=>{ if(errBox) errBox.innerHTML=html; };
+  const ext=(f.name.split(".").pop()||"").toLowerCase();
+  setErr("");
+  if(!t.hook && ["heic","heif"].includes(ext)){
+    setErr(`<span class="error">iPhoneのHEIC写真はそのままでは使えません。「設定 → カメラ → フォーマット → 互換性優先」にするか、JPEGで書き出してからアップしてください。</span>`);
+    input.value=""; return;
+  }
+  if(!t.hook && !["png","jpg","jpeg","webp"].includes(ext)){
+    setErr(`<span class="error">画像は PNG / JPEG / WebP でアップしてください（このファイル: .${escapeHtml(ext||"不明")}）。</span>`);
+    input.value=""; return;
+  }
+  if(t.hook && ext!=="mp4"){
+    setErr(`<span class="error">フック動画は MP4 のみ対応です（.mov などは書き出し直してください）。</span>`);
+    input.value=""; return;
+  }
+  const finalName = t.hook ? t.name : `${t.key}.${ext==="jpg"?"jpg":ext}`;
+  input.disabled=true; setErr('<span class="note" style="margin:0">アップロード中…</span>');
+  try{
+    const res=await api(`/plans/${wiz.vid}/assets/${encodeURIComponent(finalName)}`,{
+      method:"PUT", body:f, headers:{"content-type":f.type||"application/octet-stream"}});
+    if(res.ok){ wiz.uploaded.add(t.key); toast(`${finalName} をアップしました`); renderWizard(); return; }
+    const d=await res.json().catch(()=>({}));
+    setErr(`<span class="error">アップできませんでした: ${escapeHtml(d.message||String(res.status))}</span>`);
+    input.disabled=false;
+  }catch(e){
+    setErr(`<span class="error">通信に失敗しました。もう一度ファイルを選び直してください。</span>`);
+    input.disabled=false;
+    if(e.code===401||e.code===503) wizFatal(e, ()=>{});
+  }
+}
+async function wizReloadAssets(){
+  try{
+    const r=await api(`/plans/${wiz.vid}/assets`);
+    wiz.uploaded=new Set((await r.json()).assets.map(a=>a.name.split(".")[0]));
+    renderWizard(); toast("最新のアップ状況を読み込みました");
+  }catch(e){ wizFatal(e, wizReloadAssets); }
+}
+function wizGo3(){ wiz.step=4; renderWizard(); refreshBoard(); }
+
+/* ════════ Step4: 制作（自動）════════ */
+function wizView4(){
+  const total=wiz.targets.length, done=wiz.targets.filter(t=>wiz.uploaded.has(t.key)).length;
+  const rest=total-done;
+  return `<div class="wturn auto">⚙️ 自動</div>
+  ${rest>0
+    ? `<p style="margin-top:0"><strong>残り${rest}件の素材待ちです。</strong>アップが揃った時点で、Macが自動で動画化を始めます（ナレーション・字幕・演出・BGM・効果音・全SNSサイズ・Drive納品）。</p>
+       <div class="wfoot"><button class="btn" onclick="wizBack(3)">← 残りをアップする</button></div>`
+    : `<p style="margin-top:0"><strong>✓ 準備完了。</strong>素材が揃ったので、1分以内にMacが自動で動画化を始めます（ナレーション・字幕・演出・BGM・効果音・全SNSサイズ・Drive納品）。</p>`}
+  <div class="nextstep">📋 <strong>${escapeHtml(wiz.vid||"")}</strong> の進行は「ボード」で確認できます。<span class="badge ok">DELIVERED</span> になれば完成です。<br>
+    <span class="note" style="display:inline">10分以上 QUEUED のままなら、Macで <span class="mono">hp watch</span> が動いているか確認してください。</span></div>
+  <div class="wfoot">
+    <button class="btn" onclick="closeWizard();switchTab('board')">📋 ボードで進行を見る</button>
+    <button class="btn secondary" onclick="wizReset()">続けてもう1本</button>
+  </div>`;
+}
+
+/* ボードから素材ステップへ復帰（閉じても続きからやり直せる） */
+async function resumeWizard(vid){
+  try{
+    const r=await api(`/plans/${vid}`); const d=await r.json();
+    wiz=NEW_WIZ();
+    wiz.vid=vid; wiz.plan=d.plan; wiz.step=3;
+    wiz.targets=wizTargets(d.plan);
+    wiz.uploaded=new Set((d.assets||[]).map(a=>String(a).split(".")[0]));
+    $("wizModal").classList.add("show");
+    wizClearErr(); renderWizard();
+  }catch(e){
+    if(e.code===401||e.code===503){ wiz=NEW_WIZ(); $("wizModal").classList.add("show"); renderWizard(); wizFatal(e, ()=>resumeWizard(vid)); }
+    else toast("読み込めませんでした。少し待って再度お試しください");
+  }
+}
+
+/* ════════ 生産ボード ════════ */
+function ageMin(iso){
+  const t = Date.parse(iso||"");
+  return isNaN(t) ? 0 : (Date.now()-t)/60000;
+}
+const STATE_BADGE = {
+  QUEUED:'<span class="badge idle">QUEUED</span>',
+  PROCESSING:'<span class="badge warn">PROCESSING</span>',
+  DONE:'<span class="badge ok">DELIVERED</span>',
+  FAILED:'<span class="badge fail">FAILED</span>',
+};
+async function refreshBoard(){
+  try {
+    const [sumRes, plansRes] = await Promise.all([api("/summary"), api("/plans?state=all")]);
+    hideTokenNotice();
+    const sum = await sumRes.json(); const plans = (await plansRes.json()).plans;
+    const b = sum.budget; const pct = b.monthly_jpy ? Math.round(b.remaining_jpy/b.monthly_jpy*100) : 100;
+    $("stats").innerHTML = `
+      <div class="stat"><div class="k">本日 納品/計</div><div class="v">${sum.today.done}/${sum.today.total}本</div></div>
+      <div class="stat"><div class="k">本日の限界費用</div><div class="v ${sum.today.marginal_cost_jpy===0?"volt":""}">¥${sum.today.marginal_cost_jpy.toLocaleString()}</div></div>
+      <div class="stat"><div class="k">月間予算残</div><div class="v">¥${b.remaining_jpy.toLocaleString()}</div>
+        <div class="meter"><div style="width:${pct}%"></div></div></div>
+      <div class="stat"><div class="k">待機/処理中</div><div class="v">${sum.today.queued+sum.today.processing}本</div></div>`;
+    $("boardBody").innerHTML = plans.map(p=>{
+      const thumb = p.has_thumb ? `<img class="thumb" src="${API}/plans/${p.video_id}/thumb?t=${encodeURIComponent(token())}" onerror="this.remove()">` : "—";
+      const fmts = p.formats_rendered.map(f=>`<span class="chip">${f}</span>`).join("")||"—";
+      const cost = p.marginal_cost_jpy==null?"—":`<span class="badge ${p.marginal_cost_jpy===0?"zero":"warn"}">¥${p.marginal_cost_jpy}</span>`;
+      // QUEUEDのまま長時間＝素材待ちかMac未起動。放置に気づけるよう明示する。
+      const stalled = p.queue_state==="QUEUED" && ageMin(p.updated_at||p.created_at) >= 10;
+      const extra = p.queue_state==="FAILED"
+        ? `<span class="error">${p.failed_step}: ${(p.failed_reason||"").slice(0,120)}</span>`
+        : (p.queue_state==="QUEUED"
+            ? `<span class="note">素材の到着待ち${stalled?' ⏳ <strong>10分以上未着</strong>。未アップの素材か、Macの <span class="mono">hp watch</span> 起動を確認':""}</span>`
+            : (p.drive_path?`<span class="mono">${p.drive_path}</span>`:"")) +
+          (p.warnings.length?`<br><span class="badge warn">⚠ ${p.warnings.length}件</span> <span class="note">${p.warnings[0].slice(0,80)}</span>`:"");
+      const resume = p.queue_state==="QUEUED"
+        ? `<button class="mini" onclick="resumeWizard('${p.video_id}')">続きから</button>` : "";
+      const opt = (v,l)=>`<option value="${v}"${p.queue_state===v?" selected":""}>${l}</option>`;
+      const stSel = `<select class="rowsel" title="状態を変更" onchange="changeState('${p.video_id}', this.value, this)">
+          ${opt("QUEUED","↺ QUEUED（再処理）")}${opt("PROCESSING","PROCESSING")}${opt("DONE","DONE（完了）")}${opt("FAILED","FAILED")}
+        </select>`;
+      const act = `<div class="rowact">${resume}${stSel}<button class="mini danger" title="一覧から削除" onclick="deletePlan('${p.video_id}','${p.queue_state}')">削除</button></div>`;
+      return `<tr><td>${thumb}</td><td class="mono">${p.video_id}</td><td>${p.plan.title}${p.plan.hero?" ★":""}</td>
+        <td>${STATE_BADGE[p.queue_state]||p.queue_state}</td><td>${fmts}</td><td>${cost}</td><td>${extra}</td><td>${act}</td></tr>`;
+    }).join("") || '<tr><td colspan="8" class="note">まだ動画がありません。上の <strong>🚀 1本つくる</strong> を押すと、1画面のガイドで最初の1本を作れます。</td></tr>';
+  } catch(e){
+    // 認証・セットアップ待ち等でデータが取れない場合も、ボード自体は表示したまま案内する
+    const bb=$("boardBody"); const st=$("stats");
+    if(st) st.innerHTML="";
+    if(bb) bb.innerHTML = e && e.message==="SETUP_REQUIRED"
+      ? '<tr><td colspan="8" class="note">サーバー側のセットアップ完了後に制作状況が表示されます（上のバナー参照）。</td></tr>'
+      : (!token()
+        ? '<tr><td colspan="8" class="note">APIトークンを設定すると、ここに制作状況が表示されます（上の🔑バナー、または「設定」タブ）。それまでも各画面は自由に見られます。</td></tr>'
+        : '<tr><td colspan="8" class="note">接続待ちです。少し待つか「設定」でトークンを確認してください。</td></tr>');
+  }
+}
+async function deletePlan(vid, state){
+  const warn = (state && state!=="QUEUED")
+    ? `${vid} を一覧から削除しますか？\n処理中/完了の動画です。素材(画像)も削除され、元に戻せません。`
+    : `${vid} を一覧から削除しますか？（アップ済み素材も削除されます）`;
+  if(!confirm(warn)) return;
+  try{
+    const res=await api(`/plans/${encodeURIComponent(vid)}?force=1`,{method:"DELETE"});
+    if(res.ok){ toast("削除しました"); }
+    else { const d=await res.json().catch(()=>({})); toast("削除失敗: "+(d.message||res.status)); }
+  }catch(e){ if(!["SETUP_REQUIRED","UNAUTHORIZED"].includes(e.message)) toast("通信エラー。再度お試しください"); }
+  refreshBoard();
+}
+async function changeState(vid, state, el){
+  if(!state){ return; }
+  const label = {QUEUED:"QUEUED（再処理として拾い直します）",PROCESSING:"PROCESSING",DONE:"DONE（完了扱い）",FAILED:"FAILED"}[state]||state;
+  if(!confirm(`${vid} の状態を「${label}」に変更しますか？`)){ refreshBoard(); return; }
+  try{
+    const res=await api(`/plans/${encodeURIComponent(vid)}/state`,{
+      method:"POST", body:JSON.stringify({queue_state:state}), headers:{"content-type":"application/json"}});
+    if(res.ok){ toast(`状態を ${state} に変更しました`); }
+    else { const d=await res.json().catch(()=>({})); toast("変更失敗: "+(d.message||res.status)); }
+  }catch(e){ if(!["SETUP_REQUIRED","UNAUTHORIZED"].includes(e.message)) toast("通信エラー。再度お試しください"); }
+  refreshBoard();
+}
+
+/* ════════ プロンプト編集 ════════ */
+function initTplEditor(){
+  const sel = $("tplKey");
+  sel.innerHTML = Object.keys(TEMPLATE_LABELS)
+    .map(k => `<option value="${k}">${TEMPLATE_LABELS[k]}</option>`).join("");
+  loadTplEditor();
+}
+function loadTplEditor(){
+  const key = $("tplKey").value;
+  $("tplEditor").value = tpl(key);
+  const ov = templateOverrides[key];
+  $("tplState").textContent = ov
+    ? `カスタム版を使用中（最終更新: ${ov.updated_at.slice(0,16).replace("T"," ")} UTC）`
+    : "初期値を使用中";
+}
+async function saveTpl(){
+  const key = $("tplKey").value;
+  const content = $("tplEditor").value;
+  try {
+    const res = await api(`/templates/${key}`, { method:"PUT",
+      body: JSON.stringify({content}), headers:{"content-type":"application/json"} });
+    if (res.ok) {
+      templateOverrides[key] = { content, updated_at: new Date().toISOString() };
+      loadTplEditor();
+      toast("保存しました。次の生成から反映されます");
+    } else { const d = await res.json(); toast("保存失敗: " + (d.message||res.status)); }
+  } catch(e){ toast("通信エラー。再度お試しください"); }
+}
+async function resetTpl(){
+  const key = $("tplKey").value;
+  if (!confirm(`「${TEMPLATE_LABELS[key]}」を初期値に戻しますか？`)) return;
+  try {
+    await api(`/templates/${key}`, { method:"DELETE" });
+    delete templateOverrides[key];
+    loadTplEditor();
+    toast("初期値に戻しました");
+  } catch(e){ toast("通信エラー。再度お試しください"); }
+}
+
+/* ════════ 起動 ════════ */
+function updateTokenState(){
+  const t = token();
+  $("tokenState").innerHTML = t
+    ? `保存済み: ${tokenFingerprint(t)}（ブラウザ内のみ）`
+    : "未設定";
+}
+async function boot(){
+  $("setupBanner").classList.add("hidden");
+  hideTokenNotice();
+  updateTokenState();
+  try {
+    const res = await fetch(API + "/health"); const d = await res.json();
+    if (!d.ok) { $("setupBanner").classList.remove("hidden"); return; }
+    // トークン未設定でもボードは表示したまま、🔑バナーで案内するだけ（遷移は妨げない）
+    if (!token()) { showTokenNotice(); initTplEditor(); refreshBoard(); return; }
+    await loadTemplates();  // 編集済みプロンプトをサーバーから取得
+    initTplEditor();
+    refreshBoard();
+  } catch(e){ $("setupBanner").classList.remove("hidden"); }
+}
+setInterval(()=>{ if($("panel-board").classList.contains("active")) refreshBoard(); }, 30000);
+boot();
+</script>
+</body>
+</html>

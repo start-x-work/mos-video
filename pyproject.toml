@@ -1,0 +1,42 @@
+[project]
+name = "handoff-pipeline"
+version = "1.1.0"
+description = "手渡し0円パイプライン — SNSショート動画の検証・合成・納品を自動化するローカルCLI"
+license = "Apache-2.0"
+authors = [{ name = "Start-X LLC" }]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.6",
+    "PyYAML>=6.0",
+    "rich>=13.7",
+    "watchdog>=4.0",
+    "Pillow>=10.0",  # 字幕オーバーレイPNG描画（subs.render_cue_images）に必須
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+# edge-tts は Microsoft Edge の非公式エンドポイントを利用するため商用可否は各自要確認。
+# 既定TTSは VOICEVOX。edge を使う場合のみ `pip install -e ".[edge]"`。
+edge = [
+    "edge-tts>=6.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/start-x-work/mos-video"
+Repository = "https://github.com/start-x-work/mos-video"
+
+[project.scripts]
+hp = "hp.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

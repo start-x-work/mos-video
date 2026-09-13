@@ -1,0 +1,7 @@
+pydantic>=2.6
+PyYAML>=6.0
+# edge-tts は optional（既定TTSは VOICEVOX）。使う場合: pip install "edge-tts>=6.1"
+rich>=13.7
+watchdog>=4.0
+pytest>=8.0
+Pillow>=10.0

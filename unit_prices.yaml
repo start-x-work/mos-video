@@ -1,0 +1,20 @@
+# 通貨: USD（cost計算時に config.project.usd_jpy で円換算）
+# 手渡し素材は unit "handoff" として0円計上する
+handoff:
+  image: 0.0
+  i2v_clip: 0.0
+  script: 0.0
+
+gemini_image:
+  nano_banana_2_lite: 0.034        # 1K/枚
+  nano_banana_2_lite_batch: 0.017  # Batch API 50%
+  nano_banana_2_1k: 0.067
+  nano_banana_pro_1k2k: 0.134
+
+openai_image:
+  gpt_image_medium_1024: 0.04      # 目安。APIを有効化する時点で要確認
+
+i2v:
+  veo31_fast_per_sec: 0.15
+  hailuo_23_fast_per_clip: 0.28
+  kling_25_turbo_per_sec: 0.07

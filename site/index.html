@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video-OS — 手渡し0円パイプライン</title>
+<meta name="description" content="限界費用¥0でショート動画を量産するローカルパイプライン。TikTok / Instagram Reels / YouTube Shorts / 横型 / フィード、全SNSフォーマット同時出力。">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+:root {
+  /* Runway design tokens（report.pyと共通） */
+  --bg: #000000;
+  --surface-1: #0d0e10;
+  --surface-2: #16181b;
+  --surface-3: #1e2126;
+  --border: rgba(255,255,255,0.08);
+  --border-strong: rgba(255,255,255,0.16);
+  --text-primary: #f5f6f7;
+  --text-secondary: rgba(255,255,255,0.56);
+  --text-tertiary: rgba(255,255,255,0.32);
+  --accent: #d8ff3e;
+  --accent-ink: #0a0b00;
+  --success: #3dd68c;
+  --warning: #ffb224;
+  --danger: #ff5c5c;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --font-sans: -apple-system, "Helvetica Neue", "Hiragino Kaku Gothic ProN", "Noto Sans CJK JP", Arial, sans-serif;
+  --font-mono: "SF Mono", "JetBrains Mono", Menlo, monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg); color: var(--text-primary);
+  font-family: var(--font-sans); font-size: 15px; line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; text-decoration: none; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+/* header */
+header {
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(0,0,0,0.82); backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.nav { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+.logo { font-weight: 700; letter-spacing: 0.06em; font-size: 15px; }
+.logo .dot { color: var(--accent); }
+.nav-links { display: flex; gap: 28px; font-size: 13px; color: var(--text-secondary); }
+.nav-links a:hover { color: var(--text-primary); }
+
+/* hero */
+.hero { padding: 96px 0 72px; border-bottom: 1px solid var(--border); }
+.eyebrow {
+  font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--text-tertiary); margin-bottom: 16px;
+}
+h1 {
+  font-size: clamp(32px, 5vw, 52px); font-weight: 700;
+  letter-spacing: -0.02em; line-height: 1.15; max-width: 760px;
+}
+h1 .volt { color: var(--accent); }
+.hero p.lead {
+  margin-top: 20px; max-width: 620px; color: var(--text-secondary); font-size: 16px;
+}
+.hero-stats { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+.stat-chip {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 14px 20px; min-width: 150px;
+}
+.stat-chip .v { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stat-chip .v.volt { color: var(--accent); }
+.stat-chip .k { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text-tertiary); }
+
+/* sections */
+section { padding: 72px 0; border-bottom: 1px solid var(--border); }
+h2 {
+  font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text-secondary); margin-bottom: 8px;
+}
+.section-title { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; margin-bottom: 32px; }
+
+/* formats */
+.format-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+.format-card {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 18px; display: flex; gap: 16px; align-items: center;
+  transition: border-color .15s ease;
+}
+.format-card:hover { border-color: var(--border-strong); }
+.ratio { background: var(--surface-3); border: 1px solid var(--border-strong); border-radius: 3px; flex: none; }
+.r916 { width: 22px; height: 39px; }
+.r169 { width: 39px; height: 22px; }
+.r11  { width: 30px; height: 30px; }
+.r45  { width: 26px; height: 33px; }
+.format-card .name { font-weight: 600; font-size: 14px; }
+.format-card .dim { font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary); }
+.note { margin-top: 18px; font-size: 13px; color: var(--text-secondary); }
+.note code { font-family: var(--font-mono); background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 6px; font-size: 12px; }
+
+/* pipeline layers */
+.layers { display: grid; gap: 10px; }
+.layer {
+  display: grid; grid-template-columns: 56px 200px 1fr; gap: 20px; align-items: baseline;
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 20px 22px;
+}
+.layer.human { border-left: 3px solid var(--warning); }
+.layer.auto { border-left: 3px solid var(--accent); }
+.layer .tag {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700;
+  color: var(--text-tertiary); letter-spacing: 0.08em;
+}
+.layer .name { font-weight: 600; font-size: 14px; }
+.layer .desc { color: var(--text-secondary); font-size: 13px; }
+.legend { display: flex; gap: 20px; margin-bottom: 20px; font-size: 12px; color: var(--text-secondary); }
+.legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+
+/* touches */
+.touch-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.touch {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 24px;
+}
+.touch .n {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: var(--radius-pill);
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 13px;
+  margin-bottom: 14px;
+}
+.touch h3 { font-size: 15px; margin-bottom: 6px; }
+.touch .time { font-size: 11px; color: var(--text-tertiary); letter-spacing: 0.08em; text-transform: uppercase; }
+.touch p { font-size: 13px; color: var(--text-secondary); margin-top: 10px; }
+.touch code { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+
+/* guard */
+.guard { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 760px) { .guard { grid-template-columns: 1fr; } .layer { grid-template-columns: 48px 1fr; } .layer .desc { grid-column: 2; } }
+.guard-card { background: var(--surface-1); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 24px; }
+.guard-card h3 { font-size: 15px; margin-bottom: 12px; }
+.guard-card ul { list-style: none; }
+.guard-card li { font-size: 13px; color: var(--text-secondary); padding: 7px 0; border-bottom: 1px solid var(--border); }
+.guard-card li:last-child { border-bottom: none; }
+.guard-card li::before { content: "— "; color: var(--text-tertiary); }
+.meter { background: var(--surface-2); border-radius: var(--radius-pill); height: 8px; overflow: hidden; margin: 14px 0 6px; }
+.meter > div { background: var(--accent); height: 100%; width: 100%; }
+.meter-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.badge-zero {
+  display: inline-block; padding: 2px 12px; border-radius: var(--radius-pill);
+  background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 12px;
+}
+
+footer { padding: 40px 0 64px; color: var(--text-tertiary); font-size: 12px; }
+footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo">VIDEO-OS<span class="dot">_</span></div>
+    <nav class="nav-links">
+      <a href="#formats">フォーマット</a>
+      <a href="#pipeline">パイプライン</a>
+      <a href="#touches">日次運用</a>
+      <a href="#guard">コストガード</a>
+      <a href="https://github.com/start-x-work/Video-OS" target="_blank" rel="noopener">GitHub</a>
+      <a href="/app/" style="color:var(--accent);font-weight:600">コンソール →</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Content OS — Production Pipeline</div>
+    <h1>手渡し0円設計。<br>1つの台本から、<span class="volt">全SNSフォーマット</span>へ。</h1>
+    <p class="lead">
+      企画・台本・画像は既存サブスクのUIに人間が「手渡し」。検証・TTS・字幕・モーション・合成・納品はローカルで自動処理。
+      生成AIのAPI課金なしで、日産5〜10本のショート動画を量産します。
+    </p>
+    <div class="hero-stats">
+      <div class="stat-chip"><div class="v volt">¥0</div><div class="k">限界費用 / 本</div></div>
+      <div class="stat-chip"><div class="v">3タッチ</div><div class="k">人間の作業 / 日</div></div>
+      <div class="stat-chip"><div class="v">7</div><div class="k">出力フォーマット</div></div>
+      <div class="stat-chip"><div class="v">0件</div><div class="k">有料API呼び出し</div></div>
+    </div>
+  </div>
+</div>
+
+<section id="formats">
+  <div class="wrap">
+    <h2>Multi-format Renderer</h2>
+    <div class="section-title">1ソース → 全フォーマット同時書き出し</div>
+    <div class="format-grid">
+      <div class="format-card"><div class="ratio r916"></div><div><div class="name">TikTok</div><div class="dim">1080×1920 · 9:16</div></div></div>
+      <div class="format-card"><div class="ratio r916"></div><div><div class="name">Instagram Reels</div><div class="dim">1080×1920 · 9:16</div></div></div>
+      <div class="format-card"><div class="ratio r916"></div><div><div class="name">YouTube Shorts</div><div class="dim">1080×1920 · 9:16</div></div></div>
+      <div class="format-card"><div class="ratio r169"></div><div><div class="name">YouTube 横型</div><div class="dim">1920×1080 · 16:9</div></div></div>
+      <div class="format-card"><div class="ratio r169"></div><div><div class="name">Facebook / X</div><div class="dim">1920×1080 · 16:9</div></div></div>
+      <div class="format-card"><div class="ratio r45"></div><div><div class="name">IG/FB フィード</div><div class="dim">1080×1350 · 4:5</div></div></div>
+      <div class="format-card"><div class="ratio r11"></div><div><div class="name">IG/FB フィード</div><div class="dim">1080×1080 · 1:1</div></div></div>
+    </div>
+    <p class="note">
+      フォーマット定義の正本は <code>formats.yaml</code>。セーフゾーン（各SNSのUI被り回避）・テロップ位置・キャプション種別まで
+      プリセットに含まれ、<strong>1エントリ追加するだけで新しいSNSに対応</strong>します。字幕はフォーマットごとに
+      ピクセル単位でセーフマージンを避けて焼き込まれます。
+    </p>
+  </div>
+</section>
+
+<section id="pipeline">
+  <div class="wrap">
+    <h2>Architecture</h2>
+    <div class="section-title">パイプライン構成（L0–L4）</div>
+    <div class="legend">
+      <span><span class="sw" style="background:var(--accent)"></span>自動 — ローカルコード</span>
+      <span><span class="sw" style="background:var(--warning)"></span>人間の手渡し（規約準拠・¥0の唯一のルート）</span>
+    </div>
+    <div class="layers">
+      <div class="layer auto"><div class="tag">L0</div><div class="name">型レイヤー</div><div class="desc">プロンプトパック正本（prompt_pack/）。週1でContent OSが改訂し一方向配布</div></div>
+      <div class="layer auto"><div class="tag">L1</div><div class="name">日次バッチ生成</div><div class="desc"><code style="font-family:var(--font-mono);font-size:12px">hp plan-prompt</code> が本日分の企画・台本プロンプトを組み立て（LLM呼び出しなし）</div></div>
+      <div class="layer human"><div class="tag">L2</div><div class="name">手渡しゾーン</div><div class="desc">Gemini / ChatGPT / Gemini Flow のUIで生成 → inbox または Drive監視フォルダへ投下</div></div>
+      <div class="layer auto"><div class="tag">L3</div><div class="name">自動処理コア</div><div class="desc">検証 → 画像マッチング → TTS → 字幕 → Ken Burns / フックI2V差替 → 全フォーマット同時レンダ → コスト計上</div></div>
+      <div class="layer auto"><div class="tag">L4</div><div class="name">出力</div><div class="desc">Google Drive納品・管理台帳CSV・日次HTMLレポート（¥0バッジ／失敗一覧／翌日回収リスト）</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="touches">
+  <div class="wrap">
+    <h2>Daily Ops</h2>
+    <div class="section-title">人間が触るのは1日3タッチだけ</div>
+    <div class="touch-grid">
+      <div class="touch">
+        <div class="n">1</div>
+        <h3>プロンプト貼付 → 素材投下</h3>
+        <div class="time">15–25分</div>
+        <p><code>hp plan-prompt</code> の出力をモデルUIに貼り、受領したplanと画像を inbox へ。定型カットはライブラリが自動で引き当てるため、新規生成は1本あたり3〜4枚。</p>
+      </div>
+      <div class="touch">
+        <div class="n">2</div>
+        <h3>実行</h3>
+        <div class="time">1分</div>
+        <p><code>hp validate && hp run</code>。TTS・字幕・モーション・全フォーマット合成からDrive納品・台帳追記まで自動。<code>hp watch</code> で常駐運用も可。</p>
+      </div>
+      <div class="touch">
+        <div class="n">3</div>
+        <h3>合否チェック → 投稿</h3>
+        <div class="time">10–15分</div>
+        <p><code>hp report</code> で¥0バッジと失敗一覧を確認し、合格分を投稿。AIGCラベルONはcaption.txtのチェックリストが強制リマインド。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="guard">
+  <div class="wrap">
+    <h2>Cost Guard</h2>
+    <div class="section-title">意思ではなく、構造で¥0を守る</div>
+    <div class="guard">
+      <div class="guard-card">
+        <h3>月間予算メーター <span class="badge-zero">¥0運用</span></h3>
+        <div class="meter"><div></div></div>
+        <div class="meter-label"><span>消費 ¥0</span><span>予算 ¥5,000</span></div>
+        <p style="font-size:13px;color:var(--text-secondary);margin-top:14px">
+          すべての生成イベントは追記専用台帳（ledger.jsonl）に記録。手渡し素材は¥0でqty計上され、
+          「0円で回っていること」を毎日レポートで確認できます。
+        </p>
+      </div>
+      <div class="guard-card">
+        <h3>BudgetGuard — 有料APIの唯一の入口</h3>
+        <ul>
+          <li>有料アダプタは既定で無効（enabled: false）</li>
+          <li>承認トークンなしの呼び出しは物理的に不可能</li>
+          <li>月間予算超過は拒否され、理由が台帳とレポートに残る</li>
+          <li>素材不足のフォールバックはライブラリ → Ken Burns代替 → スキップ報告。勝手に課金しない</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Video-OS — handoff-pipeline v1.1</span>
+    <span>全出力はAIGCラベルON投稿が前提 · Start-X</span>
+  </div>
+</footer>
+
+</body>
+</html>

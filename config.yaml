@@ -1,0 +1,108 @@
+project:
+  timezone: "Asia/Tokyo"
+  usd_jpy: 150            # コスト換算レート（月初に手動更新）
+
+paths:
+  inbox_plans: "inbox/plans"
+  inbox_images: "inbox/images"
+  assets_bgm: "assets/bgm"
+  assets_sfx: "assets/sfx"        # 効果音(ASMR等)。cut.sfx で指名した音を自動ミックス
+  assets_fonts: "assets/fonts"
+  library: "assets/library"
+  work: "work"
+  outbox: "outbox"
+  data: "data"
+  logs: "logs"
+
+video:
+  fps: 30
+  crf: 20
+  pad_before_sec: 0.25    # カット頭の無音余白
+  pad_after_sec: 0.35     # カット末の無音余白
+  kenburns_zoom_max: 1.18
+  source_image_min_px: 1080   # 短辺がこれ未満なら警告
+  # plan.json で formats 未指定の場合に使う既定フォーマット群。
+  # 値は formats.yaml で定義されたプリセットキー、または all/vertical/horizontal/square/feed のエイリアス。
+  default_formats: ["tiktok", "instagram_reels", "youtube_shorts"]
+  # 個別レンダー時にプリセットの寸法・セーフマージン等を一時的に上書きしたい場合のみ使用。
+  # プリセットの追加・恒久的な変更は formats.yaml（正本）で行うこと。
+  format_overrides: {}
+
+tts:
+  engine: "voicevox"           # voicevox | edge（edgeは非公式EP・商用可否は各自確認）
+  edge_voice: "ja-JP-KeitaNeural"
+  rate: "+4%"                  # わずかに速め
+  voicevox_url: "http://127.0.0.1:50021"
+  voicevox_speaker: 13
+
+subtitle:
+  font_name: "Noto Sans CJK JP"
+  # 字幕フォントの実ピクセル高 = min(出力幅, 出力高) × font_px_ratio。
+  # 縦型1080×1920なら約59px。実機プレビューで調整。
+  font_px_ratio: 0.055
+  primary_colour: "&H00FFFFFF" # 白
+  back_colour: "&H66000000"    # 半透明黒帯
+  border_style: 4              # 背景ボックス
+  max_chars_per_line: 13
+  max_lines: 2
+  # 字幕の下端マージン(px)は通常フォーマットプリセット（formats.yaml の subtitle_margin_v＝
+  # 各SNSのUIセーフゾーン込み）が使われる。margin_v はそのフォールバック値。
+  margin_v: 64
+  # 既定テロップ演出。plan.subtitle_style / cut.subtitle_style が指定されればそちらが優先。
+  default_font: "gothic"       # gothic（ゴシック） | mincho（明朝／極細） | handwriting（手書き風）
+  default_position: "bottom"   # bottom（下） | center（画面中央） | top（上）
+  default_color: "#ffffff"     # テロップ文字色（#RRGGBB）
+  default_box: true            # 半透明の背景帯を出すか（falseで縁取りのみ＝シネマ調）
+
+audio:
+  bgm_gain_db: -18
+  bgm_fadeout_sec: 1.2
+  narration_gain_db: 0
+  sfx_gain_db: -6              # 効果音(ASMR)の音量。ナレーションより控えめ〜同等
+  sfx_dir: "assets/sfx"
+
+budget:
+  monthly_budget_jpy: 5000     # 有料アダプタ用の上限。0円運用なら消費されない
+  block_when_exceeded: true
+  show_subscription_amortization: false   # trueで按分列を表示
+  subscription_monthly_jpy: 0             # 按分計算に使う既存サブスク合計（任意）
+
+paid_adapters:
+  gemini_image:
+    enabled: false             # ← 原則falseのまま。切替条件成立時のみtrue
+    model: "gemini-3.1-flash-lite-image"
+    unit: "gemini_image.nano_banana_2_lite"   # unit_prices.yaml の単価キー
+  fal_i2v:
+    enabled: false
+    model: "hailuo-2.3-fast"
+    unit: "i2v.hailuo_23_fast_per_clip"
+
+deliver:
+  # rcloneリモート「gdrive」は共有ドライブ(team_drive=YOUR_TEAM_DRIVE_ID)直結。
+  # 作成: rclone config create gdrive drive scope=drive team_drive=YOUR_TEAM_DRIVE_ID
+  # 納品は SNS量産/{YYYY-MM}/{video_id}/ へ自動で月別・動画別に整理される
+  rclone_remote: "gdrive:SNS量産"
+  ledger_csv: "data/ledger.csv"
+  copy_caption: true
+
+# 素材投入経路（技術構成図L2）。
+# local: inbox/ へ手動投下（既定）
+# drive: Drive監視フォルダを rclone で定期pull（hp pull / hp watch が自動取り込み）。
+#        フラット命名 {video_id}_cutNN.png / {video_id}_hook.mp4 は自動で
+#        inbox/images/{video_id}/ へ振り分けられる。
+handoff_inbox:
+  mode: "local"
+  drive_remote: "gdrive:SNS量産/inbox"
+  pull_interval_sec: 60
+
+# Video-OS Console（Cloudflare Pages上の運用ページ）連携。
+# enabled: true にすると hp watch / hp run / hp sync がページ投入キューを
+# 自動pullし、レンダ結果（状態・コスト・サムネ）をページへ反映する。
+# APIトークンは環境変数で渡す: export HP_CONSOLE_TOKEN=...
+console:
+  enabled: true
+  api_base: "https://video-os.pages.dev"
+  token_env: "HP_CONSOLE_TOKEN"
+
+report:
+  open_after_run: false

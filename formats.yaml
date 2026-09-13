@@ -1,0 +1,119 @@
+# SNS配信フォーマットの正本定義。
+# プリセットを1エントリ追加するだけで、match/motion/assemble/deliverの全工程が新フォーマットに対応する
+# （技術構成図 L3「render.py — マルチフォーマット・レンダラ」の「プリセット追加だけで新SNSに対応」を実現する定義ファイル）。
+#
+# orientation: vertical(9:16系) / horizontal(16:9系) / square(1:1) / feed(4:5)
+# safe_margin_*_px: プラットフォームのUI（キャプション欄・アイコン等）が映像に重なる領域の目安
+# caption_field: caption.txt生成時にplan.captionのどのフィールドを使うか（ig/tiktok/youtube）
+# source_scale_factor: Ken Burns用に素材を事前スケールしておく倍率（クロップ余白の確保）
+
+formats:
+  tiktok:
+    label: "TikTok"
+    width: 1080
+    height: 1920
+    orientation: vertical
+    safe_margin_bottom_px: 230
+    safe_margin_right_px: 140
+    subtitle_margin_v: 150
+    recommended_duration_sec: [15, 34]
+    max_duration_sec: 600
+    caption_field: tiktok
+    source_scale_factor: 1.25
+
+  instagram_reels:
+    label: "Instagram Reels"
+    width: 1080
+    height: 1920
+    orientation: vertical
+    safe_margin_bottom_px: 260
+    safe_margin_right_px: 120
+    subtitle_margin_v: 170
+    recommended_duration_sec: [15, 30]
+    max_duration_sec: 90
+    caption_field: ig
+    source_scale_factor: 1.25
+
+  youtube_shorts:
+    label: "YouTube Shorts"
+    width: 1080
+    height: 1920
+    orientation: vertical
+    safe_margin_bottom_px: 200
+    safe_margin_right_px: 130
+    subtitle_margin_v: 150
+    recommended_duration_sec: [15, 60]
+    max_duration_sec: 180
+    caption_field: youtube
+    source_scale_factor: 1.25
+
+  youtube_horizontal:
+    label: "YouTube（横型）"
+    width: 1920
+    height: 1080
+    orientation: horizontal
+    safe_margin_bottom_px: 90
+    subtitle_margin_v: 64
+    recommended_duration_sec: [20, 180]
+    max_duration_sec: 43200
+    caption_field: youtube
+    source_scale_factor: 1.2
+
+  facebook_horizontal:
+    label: "Facebook / X（横型）"
+    width: 1920
+    height: 1080
+    orientation: horizontal
+    safe_margin_bottom_px: 90
+    subtitle_margin_v: 64
+    recommended_duration_sec: [15, 120]
+    max_duration_sec: 7200
+    caption_field: ig
+    source_scale_factor: 1.2
+
+  instagram_feed_4x5:
+    label: "Instagram / Facebook フィード（4:5）"
+    width: 1080
+    height: 1350
+    orientation: feed
+    safe_margin_bottom_px: 110
+    subtitle_margin_v: 90
+    recommended_duration_sec: [15, 60]
+    max_duration_sec: 60
+    caption_field: ig
+    source_scale_factor: 1.2
+
+  instagram_feed_square:
+    label: "Instagram / Facebook フィード（正方形）"
+    width: 1080
+    height: 1080
+    orientation: square
+    safe_margin_bottom_px: 100
+    subtitle_margin_v: 80
+    recommended_duration_sec: [15, 60]
+    max_duration_sec: 60
+    caption_field: ig
+    source_scale_factor: 1.2
+
+# フォーマット名のグループ指定（plan.json の formats / CLI --format で使える）
+aliases:
+  all:
+    - tiktok
+    - instagram_reels
+    - youtube_shorts
+    - youtube_horizontal
+    - facebook_horizontal
+    - instagram_feed_4x5
+    - instagram_feed_square
+  vertical:
+    - tiktok
+    - instagram_reels
+    - youtube_shorts
+  horizontal:
+    - youtube_horizontal
+    - facebook_horizontal
+  square:
+    - instagram_feed_square
+  feed:
+    - instagram_feed_4x5
+    - instagram_feed_square

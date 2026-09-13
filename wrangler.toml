@@ -1,0 +1,16 @@
+# Cloudflare Pages 設定（フロントページ）
+# デプロイ: npx wrangler pages deploy site --project-name mos-video
+# 初回はブラウザ認証 or CLOUDFLARE_API_TOKEN が必要
+name = "mos-video"
+compatibility_date = "2026-07-06"
+pages_build_output_dir = "site"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mos-video-db"
+# database_id はプレースホルダ。`wrangler d1 create mos-video-db` で発行された ID を設定。
+database_id = "YOUR_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "mos-video-media"
