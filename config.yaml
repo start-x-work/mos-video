@@ -95,13 +95,13 @@ handoff_inbox:
   drive_remote: "gdrive:SNS量産/inbox"
   pull_interval_sec: 60
 
-# Video-OS Console（Cloudflare Pages上の運用ページ）連携。
-# enabled: true にすると hp watch / hp run / hp sync がページ投入キューを
-# 自動pullし、レンダ結果（状態・コスト・サムネ）をページへ反映する。
+# 自分の Cloudflare Pages の URL を api_base に入れる。
+# 運営の手元の値は config.local.yaml（git に入れない）に書く。
+# enabled: true かつ api_base が空のときは起動時に止まる。
 # APIトークンは環境変数で渡す: export HP_CONSOLE_TOKEN=...
 console:
-  enabled: true
-  api_base: "https://video-os.pages.dev"
+  enabled: false
+  api_base: ""
   token_env: "HP_CONSOLE_TOKEN"
 
 report:

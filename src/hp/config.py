@@ -111,7 +111,7 @@ class ConsoleConfig(BaseModel):
     ページ投入キューをpullし、結果をページへpushする。"""
 
     enabled: bool = False
-    api_base: str = ""  # 例: https://video-os.pages.dev
+    api_base: str = ""  # 自分の Cloudflare Pages の URL
     token_env: str = "HP_CONSOLE_TOKEN"  # APIトークンを渡す環境変数名
 
 
@@ -147,6 +147,16 @@ class Config(BaseModel):
         return self.root / getattr(self.paths, key)
 
 
+def _merge_dict(base: dict, override: dict) -> dict:
+    merged = dict(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _merge_dict(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
 def load_config(root: Path | str = ".", config_file: str = "config.yaml",
                  unit_prices_file: str = "unit_prices.yaml",
                  formats_file: str = "formats.yaml") -> Config:
@@ -157,6 +167,13 @@ def load_config(root: Path | str = ".", config_file: str = "config.yaml",
     raw: dict = {}
     if config_path.exists():
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
+    # 運営の手元の設定は git の外（config.local.yaml）に置く。
+    local_path = root / "config.local.yaml"
+    if local_path.exists():
+        local = yaml.safe_load(local_path.read_text(encoding="utf-8")) or {}
+        if not isinstance(local, dict):
+            raise ValueError("config.local.yaml はマッピングである必要があります")
+        raw = _merge_dict(raw, local)
 
     prices: dict = {}
     if prices_path.exists():
@@ -164,6 +181,13 @@ def load_config(root: Path | str = ".", config_file: str = "config.yaml",
 
     # formats.yaml が正本。存在すれば組み込みデフォルトを置き換える。
     formats_module.load_from_file(root / formats_file)
+
+    console = ConsoleConfig(**raw.get("console", {}))
+    if console.enabled and not console.api_base.strip():
+        raise ValueError(
+            "console.enabled が true ですが api_base が空です。"
+            "自分の Cloudflare Pages の URL を config.yaml か config.local.yaml に入れてください。"
+        )
 
     return Config(
         root=root,
@@ -177,7 +201,7 @@ def load_config(root: Path | str = ".", config_file: str = "config.yaml",
         paid_adapters=PaidAdaptersConfig(**raw.get("paid_adapters", {})),
         deliver=DeliverConfig(**raw.get("deliver", {})),
         handoff_inbox=HandoffInboxConfig(**raw.get("handoff_inbox", {})),
-        console=ConsoleConfig(**raw.get("console", {})),
+        console=console,
         report=ReportConfig(**raw.get("report", {})),
         unit_prices=prices,
     )
