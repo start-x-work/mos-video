@@ -25,5 +25,6 @@ venv/
 !/assets/library/library_index.csv
 
 .env
+config.local.yaml
 .DS_Store
 .wrangler/
