@@ -29,7 +29,7 @@ flowchart LR
     style E fill:#1e2126,stroke:#3dd68c,color:#fff
 ```
 
-操作はすべて **Webコンソール** から。`https://video-os.pages.dev/app/` を開き、「📖 使い方」タブに毎日の流れがまとまっています。
+操作は、自分で作った Web コンソールから行う。「📖 使い方」タブに毎日の流れがまとまっています。配布物の版は pyproject の版です。`docs/` の「v1.4 追補」は設計書の版で、配布の版とは別です。
 
 ---
 
@@ -139,7 +139,7 @@ open outbox/*/report.html        # 日次レポートを開く
 
 ## Webコンソール（ページからの運用）
 
-`https://video-os.pages.dev/app/` — ブラウザから動画制作を運用する司令塔。
+自分で作ったコンソールの URL — ブラウザから動画制作を運用する司令塔。運営の URL は、このリポジトリの既定には入れない。有料の生成は実験的で、既定では使いません。
 **レンダリングはローカル**（ffmpeg。Cloudflare上では実行不可）で、`hp watch` を常駐させるとページ投入分が自動処理されます。
 
 操作は **🚀 1本つくる** の4ステップ（企画・絵コンテ → 台本JSON → 素材 → 制作）に一本化されています。
@@ -250,11 +250,11 @@ bash scripts/install_watch_agent.sh
 
 1. Cloudflare → **Workers & Pages → Create → Pages → Connect to Git**
 2. リポジトリ `start-x-work/mos-video` を選択
-3. プロジェクト名 **video-os** ／ Production branch **main**
+3. プロジェクト名は自分で決める（例: **mos-video**）／ Production branch **main**
 4. Build command:（空欄）／ Build output directory **site**
 
 以後は push のたびに自動デプロイ（mainが本番、他ブランチはプレビューURL）。
-手動は `npx wrangler pages deploy site --project-name video-os`。
+手動は `npx wrangler pages deploy site --project-name <自分のプロジェクト名>`。
 
 ---
 

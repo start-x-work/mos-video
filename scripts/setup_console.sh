@@ -12,9 +12,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-PROJECT="video-os"
-DB_NAME="video-os-db"
-BUCKET="video-os-media"
+PROJECT="${MOS_VIDEO_PAGES_PROJECT:-mos-video}"
+DB_NAME="${MOS_VIDEO_D1_NAME:-mos-video-db}"
+BUCKET="${MOS_VIDEO_R2_BUCKET:-mos-video-media}"
 
 echo "── 1/5 D1データベース作成 ──"
 CREATE_OUT=$(npx wrangler d1 create "$DB_NAME" 2>&1 || true)
@@ -68,5 +68,5 @@ echo "── 5/5 コミット ──"
 git add wrangler.toml
 git commit -m "console: D1/R2バインディング設定" || true
 echo ""
-echo "✓ 完了。'git push' すると自動デプロイされ、https://video-os.pages.dev/app/ が有効になります。"
+echo "✓ 完了。'git push' すると、自分の Pages プロジェクト ${PROJECT} へデプロイされます。"
 echo "  ローカル側は config.yaml の console.enabled を true にして 'hp watch' を起動してください。"
