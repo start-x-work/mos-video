@@ -152,7 +152,7 @@ def _try_paid_image_fallback(
             )
         except NotImplementedError:
             matched.warnings.append(
-                f"cut{mc.cut.cut_no:02d}: 有料アダプタはスタブ未実装。¥0フォールバックを継続"
+                f"cut{mc.cut.cut_no:02d}: この機能は実験的で、既定では使いません。0円の代わりの方法で続けます"
             )
             return  # スタブなら以降のカットも同じ
 

@@ -51,7 +51,7 @@ def test_enabled_stub_falls_back_to_zero_cost(project, config, fake_rclone):
 
     result = process_video(plan_path, config, tts_adapter=StubTTSAdapter())
     assert result.status == Status.DELIVERED, result.error
-    assert any("スタブ未実装" in w for w in result.warnings)
+    assert any("実験的" in w for w in result.warnings)
     assert Ledger(config.path("data")).month_paid_total_jpy(MONTH) == 0
 
 
